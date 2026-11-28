@@ -9,8 +9,11 @@ export default [
   { ignores: ["dist/**", "node_modules/**", "traces/**"] },
   {
     files: ["web/src/**/*.{ts,tsx}", "server/**/*.ts"],
-    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+    // The string-taking globals no-implied-eval looks for: without them declared it cannot tell a call is the global one.
+    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } },
+      globals: { setTimeout: "readonly", setInterval: "readonly", setImmediate: "readonly", execScript: "readonly", window: "readonly", globalThis: "readonly", self: "readonly" } },
     plugins: { "no-unsanitized": nounsanitized },
-    rules: { "no-unsanitized/method": "error", "no-unsanitized/property": "error" },
+    // WEB-1 ASVS V1.3.2: no string becomes code (eval, new Function, setTimeout/setInterval with a string).
+    rules: { "no-unsanitized/method": "error", "no-unsanitized/property": "error", "no-eval": "error", "no-implied-eval": "error", "no-new-func": "error" },
   },
 ];

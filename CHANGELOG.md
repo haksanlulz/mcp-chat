@@ -14,6 +14,10 @@ Not yet released (`package.json` is at 0.1.0). Changes before 2026-11-27 are in 
 - Security events on stderr, one JSON line each: refused requests, rejected bodies, refused tool calls and unexpected errors.
 - The runtime answers as `mcp-chat.localhost`, a site of its own, and prints that address at start.
 - `GAUNTLET.md` §7 tags ASVS 5.0.0 levels 1 and 2 for V1, V3, V13, V14 and V16; §8 lists the data the runtime holds and every log it writes.
+- `npm run test:browser` (Playwright, in CI): axe at WCAG 2.2 AAA in both schemes over four states, a focus walk, LCP/CLS/TBT budgets, the four user preferences, drafts and Undo (`GAUNTLET.md` §9).
+- "new chat" offers Undo. The composer's text survives a reload, and a failed turn gives the question back.
+- More-contrast and forced-colours rules; the debug toggle's on state is underlined under forced colours.
+- Lint refuses `eval`, `new Function` and string timers; the guard test checks no CORS grant and no TRACE.
 
 ### Changed
 

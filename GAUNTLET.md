@@ -124,7 +124,7 @@ Tags: **gate**, an automated check named in the cell (opened and read when tagge
 | V1.2.8 | 2 | LaTeX processors locked down | N/A: no LaTeX |  |
 | V1.2.9 | 2 | Escape regex metacharacters from input | N/A: builds no regex from input | Every `RegExp` is a literal (grep 2026-11-28). |
 | V1.3.1 | 1 | Sanitize WYSIWYG HTML with a known library | N/A: accepts no HTML input | Model text is parsed as a Markdown subset into React elements (V1.3.5). |
-| V1.3.2 | 1 | No eval or dynamic code execution | review | No `eval` or `new Function` in `server/` or `web/src/` (grep 2026-11-28). In the page, `test/http-guard.test.ts` "RED LEG: a fresh nonce per response ..." asserts no `'unsafe-eval'` and Trusted Types with no policy. Closing as a gate: eslint `no-eval` and `no-implied-eval`. |
+| V1.3.2 | 1 | No eval or dynamic code execution | **gate** | `npm run lint` (in CI) with `no-eval`, `no-implied-eval` and `no-new-func` over `web/src` and `server` (`eslint.config.mjs`; timer globals declared so a string `setTimeout` is caught). Planted `eval`, `new Function`, a string `setTimeout` and a string `window.setInterval` each fail the lint (2026-11-28). The page also runs Trusted Types with no policy and no `'unsafe-eval'` (`test/http-guard.test.ts`). |
 | V1.3.3 | 2 | Sanitize and bound data for dangerous contexts | **gate** | Model tool arguments are validated against the tool's `inputSchema` before any call: `test/agent.test.ts` "validateArgs runs before any call" and "RED LEG: a misspelled argument never reaches the tool ..."; request size caps in `test/api.test.ts` "caps count and size ...". |
 | V1.3.4 | 2 | Sanitize user-supplied SVG | N/A: accepts no SVG | SVG is served only from the build's own `assets/`. |
 | V1.3.5 | 2 | Sanitize or disable user Markdown, CSS, XSL, BBCode | **gate** | `test/markdown.test.tsx` (Markdown subset to React elements; "RED LEG: no HTML path ...", "WEB-4: data:, vbscript: ...", "RED LEG: a link whose text hides its destination shows the real host beside it") and `npm run lint`. |
@@ -151,7 +151,7 @@ Tags: **gate**, an automated check named in the cell (opened and read when tagge
 | V3.3.3 | 2 | Cookies use __Host- prefix | N/A: sets no cookies |  |
 | V3.3.4 | 2 | HttpOnly on cookies scripts need not read | N/A: sets no cookies |  |
 | V3.4.1 | 1 | HSTS on all responses, max-age >= 1 year | N/A: single-user local tool | Served over plain HTTP on 127.0.0.1 only; HSTS applies to HTTPS hosts and browsers ignore it on HTTP. |
-| V3.4.2 | 1 | CORS Allow-Origin fixed or allowlisted | review | No `Access-Control-Allow-*` header is sent (grep 2026-11-28); a foreign `Origin` is refused 403 (`test/http-guard.test.ts` WEB-3). The absence of the header is not asserted. |
+| V3.4.2 | 1 | CORS Allow-Origin fixed or allowlisted | **gate** | `test/http-guard.test.ts` "RED LEG: nosniff, frame denial, a deny-all CSP ..." asserts no `Access-Control-Allow-Origin` on JSON, a refusal and a 404; a planted `*` grant goes red. A foreign `Origin` is refused 403 (WEB-3). |
 | V3.4.3 | 2 | CSP with object-src/base-uri 'none' and nonces or allowlist | **gate** | `test/http-guard.test.ts` "RED LEG: a fresh nonce per response, on every script tag, strict-dynamic, no policy may be created": nonce, `object-src 'none'`, `base-uri 'none'`, no `'unsafe-inline'`. The Vite dev page: `test/vite-dev-csp.test.ts`. |
 | V3.4.4 | 2 | X-Content-Type-Options: nosniff on all responses | **gate** | `test/http-guard.test.ts` asserts `nosniff` on JSON, refusals, 404 and assets; it is set before routing (`server/index.ts:152`). |
 | V3.4.5 | 2 | Referrer policy set | **gate** | `test/http-guard.test.ts` "RED LEG: nosniff, frame denial ..." asserts the referrer policy (`no-referrer`). |
@@ -179,7 +179,7 @@ Tags: **gate**, an automated check named in the cell (opened and read when tagge
 | V13.4.1 | 1 | No source-control metadata exposed | **gate** | Only `index.html` and files under the build's `assets/` are served; `test/http-guard.test.ts` "serves the built assets ... nothing outside the web dir" (traversal and encoded traversal 404). |
 | V13.4.2 | 2 | Debug modes off in production | review | Debug surfaces are opt-in: traces off unless `MCP_CHAT_TRACE` is set (`server/trace.ts:20`), thinking off unless `MCP_CHAT_THINK=1`, the UI debug view a local toggle. A testbed, by design. |
 | V13.4.3 | 2 | No directory listings | **gate** | `test/http-guard.test.ts` "serves the built assets ..." requests `/assets/` and expects 404. `/api/traces` lists trace ids on purpose when tracing is on. |
-| V13.4.4 | 2 | HTTP TRACE not supported | review | Routes match method and path; `TRACE` reaches the JSON 404 (`server/index.ts:211`). Not tested. |
+| V13.4.4 | 2 | HTTP TRACE not supported | **gate** | `test/http-guard.test.ts` "RED LEG: TRACE gets the JSON 404, never an echo of the request"; a mutant answering TRACE goes red. |
 | V13.4.5 | 2 | Docs and monitoring endpoints not exposed unless intended | review | `/api/health`, `/api/tools`, `/api/traces` are the testbed's intended surface, behind the WEB-3 guard. |
 
 ### V14 Data Protection (9 items)
@@ -194,7 +194,7 @@ Tags: **gate**, an automated check named in the cell (opened and read when tagge
 | V14.2.4 | 2 | Protection controls implemented as documented | review | fixed 2026-11-28, was GAP. §8 Data classes, Checked by column: each requirement names its test; trace retention (until deleted) and the grep over log writes are review-only. |
 | V14.3.1 | 1 | Authenticated data cleared from the client at session end | N/A: no authentication or sessions | The transcript is React state and is gone on reload. |
 | V14.3.2 | 2 | Cache-Control: no-store on sensitive responses | **gate** | fixed 2026-11-28, was GAP. `no-store` on every API response and the chat stream: `test/http-guard.test.ts` "RED LEG: no-store on JSON, refusals, 404, the trace routes and the chat stream". Built assets stay `no-cache`. |
-| V14.3.3 | 2 | No sensitive data in browser storage | review | localStorage holds one key, the debug toggle (`web/src/App.tsx:15`). |
+| V14.3.3 | 2 | No sensitive data in browser storage | review | localStorage holds the debug toggle (`web/src/App.tsx`); sessionStorage holds the composer draft for this tab (`mcp-chat.draft`, WEB-8), removed once a turn sent from it is answered (§8, conversation). |
 
 ### V16 Security Logging and Error Handling (16 items)
 
@@ -221,12 +221,12 @@ Tags: **gate**, an automated check named in the cell (opened and read when tagge
 
 | Chapter | Items (CSV) | Tagged | gate | review | N/A | GAP |
 |---|---|---|---|---|---|---|
-| V1 | 27 | 27 | 6 | 7 | 14 | 0 |
-| V3 | 19 | 19 | 11 | 1 | 7 | 0 |
-| V13 | 13 | 13 | 5 | 5 | 3 | 0 |
+| V1 | 27 | 27 | 7 | 6 | 14 | 0 |
+| V3 | 19 | 19 | 12 | 0 | 7 | 0 |
+| V13 | 13 | 13 | 6 | 4 | 3 | 0 |
 | V14 | 9 | 9 | 3 | 4 | 2 | 0 |
 | V16 | 16 | 16 | 8 | 5 | 3 | 0 |
-| **all** | **84** | **84** | 33 | 22 | 29 | 0 |
+| **all** | **84** | **84** | 36 | 19 | 29 | 0 |
 
 ### GAP list (0)
 
@@ -241,7 +241,7 @@ What this runtime holds and writes, for ASVS V14.1, V14.2.4, V16.1.1, V16.2.3 an
 | Class | Level | What | Where it lives | Requirements | Checked by |
 |---|---|---|---|---|---|
 | Model key | secret | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | a secret store, read by `npm start` (`server/launch.ts`); or the shell running `npm run dev:server`; runtime memory for the process's life | sent only to its own provider, in a header; never to the browser, an MCP server, a trace or a log line; a stale shell copy never reaches the runtime under `npm start` | `test/providers.test.ts`, `test/openai.test.ts` (header), `test/mcp.test.ts` "passes the config's own env and none of the parent's secrets", `test/launch.test.ts` |
-| Conversation | private | the user's messages, the model's answers and thinking | the browser's React state (gone on reload); the request in runtime memory; the configured provider, which is the app's purpose; trace files when tracing is on | not cached (`no-store`); no third party beyond the configured provider (page CSP `connect-src 'self'`); kept on disk only by opt-in tracing | `test/http-guard.test.ts` (no-store, CSP) |
+| Conversation | private | the user's messages, the model's answers and thinking | the browser's React state (gone on reload); the composer draft in sessionStorage for this tab (WEB-8; dropped when the tab closes or a turn sent from it is answered); the request in runtime memory; the configured provider, which is the app's purpose; trace files when tracing is on | not cached (`no-store`); no third party beyond the configured provider (page CSP `connect-src 'self'`); kept on disk only by opt-in tracing | `test/http-guard.test.ts` (no-store, CSP) |
 | Tool calls and results | private, may hold third-party records | arguments the model wrote, what the MCP server returned | as the conversation; arguments also go to the MCP server that runs the tool | as the conversation; only read-only tools run | `test/mcp.test.ts` "only read-only tools run" |
 | Trace files | private, **unredacted by design** | every frame of a request: conversation, tool results, thinking, usage | `traces/` (gitignored) or the directory in `MCP_CHAT_TRACE`, under the user's own file permissions | off unless `MCP_CHAT_TRACE` is set; served only through the WEB-3 guard with `no-store`; kept until the user deletes them, never pruned. Redaction would defeat the testbed (seeing exactly what the model saw), so the exception is recorded here instead (ASVS V16.2.5) | `test/log.test.ts` "traces are opt-in", `test/http-guard.test.ts` (no-store, guard) |
 | Security events | internal | refusals, rejected bodies, refused tool calls, unexpected errors (below) | stderr | no message content, no key, no query string; reasons cut at 500 characters | `test/log.test.ts`, `test/http-guard.test.ts` |
@@ -258,3 +258,21 @@ The runtime writes to these destinations and no other: a grep for `console.`, `s
 | trace files | `server/trace.ts` | every frame of every `/api/chat` request, when `MCP_CHAT_TRACE` is set | JSONL: a `meta` line with `startedAt` (UTC), then one frame per line with `t` in ms from the start | the user's file permissions; `/api/traces`, `/api/trace/:id` behind the WEB-3 guard | until deleted |
 
 Not logged: successful requests (the trace is their record), model argument-validation failures (they come back to the model as an `isError` result and appear in the trace), and anything from an MCP server's own stderr, which is drained and dropped (`server/mcp.ts`).
+
+## §9 WEB-5 to WEB-8 — browser gates
+
+Wired 2026-11-28 (before: ad hoc axe runs). `npm run test:browser` builds the page and runs it in Chromium, Firefox and WebKit, served by the real runtime with the fixture MCP server (`test/fixtures/e2e.config.json`) and no model behind it, so a sent question ends in a real provider error. The populated state uses one canned `/api/chat` stream in the runtime's own frame shapes (`test/e2e/canned.ts`). Each check below was shown red by a planted fault, named in brackets.
+
+| Rule | Gate | What it checks |
+|---|---|---|
+| WEB-5 | `test/e2e/standard.spec.ts` "WEB-5: <state>, <scheme> scheme, has no axe AAA violations" | axe with `wcag2a` to `wcag22aa`, `wcag2aaa`, `wcag21aaa`, `best-practice` and `target-size`, zero violations, light and dark, over 4 states: the empty page, a populated chat with a good and a failed call, a markdown answer and the debug view open, a failed turn, a cleared chat with Undo [muted text at 3.4:1] |
+| WEB-5 | `standard.spec.ts` "... every focused element is on screen and not under anything (2.4.11, 2.4.12)" | a Tab walk in each state: each focused element is in the viewport and is what the browser hit-tests at its own point [a fixed full-page overlay]. Skipped on WebKit: Safari's Tab skips buttons and links by default |
+| WEB-7 | `standard.spec.ts` "WEB-7: speed budgets" | LCP ≤ 2,500 ms, CLS ≤ 0.1, Total Blocking Time ≤ 200 ms on `/`, from the page's own observers, Chromium only. The standard names Lighthouse CI; these are the same three metrics without a second toolchain [a 400 ms blocking task at load] |
+| WEB-6 | `test/e2e/preferences.spec.ts` "WEB-6: the light and dark schemes are honoured" | [dark theme removed] |
+| WEB-6 | `preferences.spec.ts` "WEB-6: reduced motion ..." | no transition, animation or smooth scrolling in a populated chat [a transition added] |
+| WEB-6 | `preferences.spec.ts` "WEB-6: more contrast (light/dark) ..." | `--muted` equals `--fg` under `prefers-contrast: more` (added 2026-11-28). Skipped on Firefox: Playwright cannot emulate it there [rule removed] |
+| WEB-6 | `preferences.spec.ts` "WEB-6: forced colours ..." | the debug toggle's on state is underlined, not colour alone (added 2026-11-28); axe finds nothing under the forced palette (Chromium only) [underline removed] |
+| WEB-8 | `preferences.spec.ts` "WEB-8: the composer's text survives a reload" and "... a failed turn gives the question back ..." | the composer draft is kept in sessionStorage, comes back after a reload, returns to the composer when a turn fails, and is dropped once a turn is answered (added 2026-11-28) [restore disabled; give-back disabled] |
+| WEB-8 | `preferences.spec.ts` "WEB-8: \"new chat\" offers Undo ..." | "new chat" shows Undo, which brings the conversation back; no dialog opens (added 2026-11-28; it cleared at once before) [Undo removed] |
+
+Review, not gated: the WCAG AAA criteria axe cannot test (a screen-reader pass per release, WEB-5); confirmation use (WEB-8): there is no confirmation dialog, and the one destructive action is undoable. Streaming tokens and tool cards are the progress (WEB-7); the stop button cancels.

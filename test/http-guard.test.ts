@@ -147,6 +147,19 @@ describe("WEB-2: every response the runtime sends carries the headers", () => {
       expect(h["cross-origin-opener-policy"]).toBe("same-origin");
       const vary = String(h["vary"] ?? "").toLowerCase();
       expect(vary.includes("sec-fetch-site") && vary.includes("origin"), `Vary: ${vary}`).toBe(true);
+      // WEB-1 ASVS V3.4.2: no CORS grant at all, so no other origin may read a response.
+      expect(h["access-control-allow-origin"]).toBeUndefined();
+    }
+  });
+});
+
+describe("WEB-1 (ASVS V13.4.4): TRACE is not supported", () => {
+  it("RED LEG: TRACE gets the JSON 404, never an echo of the request", async () => {
+    const host = `127.0.0.1:${port}`;
+    for (const path of ["/", "/api/health", "/api/chat"]) {
+      const r = await raw(path, { host, "x-probe": "echo-me" }, "TRACE");
+      expect(r.statusCode, path).toBe(404);
+      expect(r.body, path).not.toContain("echo-me");
     }
   });
 });

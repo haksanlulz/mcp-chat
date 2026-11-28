@@ -6,10 +6,16 @@ import { useChat, type Turn, type TurnInfo } from "./useChat";
 type Health = { ok: boolean; model: string; servers: Array<{ name: string; state: "up" | "failed"; tools: number; error?: string }>; traces?: boolean };
 
 const DEBUG_KEY = "mcp-chat.debug";
+// WEB-8: the composer's text survives a reload and a failed turn. sessionStorage keeps it to this tab and drops it
+// when the tab closes (GAUNTLET §8: conversation). It is removed once a turn sent from it has been answered.
+const DRAFT_KEY = "mcp-chat.draft";
+const storeDraft = (text: string) => { try { if (text) sessionStorage.setItem(DRAFT_KEY, text); else sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked: the draft is a convenience */ } };
 
 export function App() {
-  const { turns, busy, send, stop, reset } = useChat();
-  const [draft, setDraft] = useState("");
+  const { turns, busy, send, stop, reset, restore } = useChat();
+  const [draft, setDraftState] = useState(() => { try { return sessionStorage.getItem(DRAFT_KEY) ?? ""; } catch { return ""; } });
+  const setDraft = (text: string) => { setDraftState(text); storeDraft(text); };
+  const [cleared, setCleared] = useState<Turn[] | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthErr, setHealthErr] = useState<string | null>(null);
   const [debug, setDebug] = useState<boolean>(() => { try { return localStorage.getItem(DEBUG_KEY) === "1"; } catch { return false; } });
@@ -29,9 +35,15 @@ export function App() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     const text = draft;
-    setDraft("");
-    void send(text);
+    setDraftState("");
+    setCleared(null);
+    // The stored draft stays until the turn is answered, so a reload mid-turn keeps it; a failed turn puts it back.
+    void send(text).then((answered) => {
+      if (answered) { try { if (sessionStorage.getItem(DRAFT_KEY) === text) sessionStorage.removeItem(DRAFT_KEY); } catch { /* see storeDraft */ } }
+      else setDraftState((d) => { if (d) return d; storeDraft(text); return text; });
+    });
   };
+  const onReset = () => { if (turns.length) setCleared(turns); reset(); };
 
   return (
     <div className="app">
@@ -46,10 +58,16 @@ export function App() {
           ))}
         </span>
         <button className={`bar__debug${debug ? " bar__debug--on" : ""}`} onClick={toggleDebug} title="show the model's thinking, each turn's prompt, tokens and timing" aria-pressed={debug}>debug</button>
-        <button className="bar__reset" onClick={reset} disabled={!turns.length}>new chat</button>
+        <button className="bar__reset" onClick={onReset} disabled={!turns.length}>new chat</button>
       </header>
 
       <main className="log">
+        {cleared && !turns.length && (
+          <div className="undo" role="status">
+            Chat cleared ({cleared.filter((t) => t.role === "user").length} questions).{" "}
+            <button type="button" onClick={() => { restore(cleared); setCleared(null); }}>Undo</button>
+          </div>
+        )}
         {turns.map((t, i) => <TurnView key={i} turn={t} debug={debug} />)}
         <div ref={endRef} />
       </main>

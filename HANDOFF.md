@@ -2,6 +2,10 @@
 
 ## Last Updated
 
+### 2026-11-28 — WEB-5/6/7/8 browser gates, Undo, drafts; WEB-1 review cells to gates (Opus 5.5) — branch `web-5-6-7-8`, not merged
+
+Built in a worktree (`F:/claude/.claude/worktrees/mcp-chat-web5678`, branch `web-5-6-7-8` from `c3359ef`) because main's checkout held another session's uncommitted work: a dependency bump (vite 8.4.0, @vitejs/plugin-react 6.3.0, eslint 10.16.0; inside ALL-7's 3-day wait until 2026-11-29/30) and `server/egress.ts` with edits to `server/index.ts`, `CHANGELOG.md`, `README.md`. This branch does not touch `server/index.ts`; `package.json`, `package-lock.json`, `CHANGELOG.md` and `README.md` will conflict with that work on merge. Added: `test/e2e/` (standard + preferences specs, canned stream), `playwright.config.ts`, CI step, Undo for "new chat", composer draft in sessionStorage, contrast/forced-colours CSS, eval lint rules, CORS and TRACE assertions. WEB-1: gate 36, review 19, N/A 29, GAP 0. Every new check shown red by a planted fault.
+
 ### 2026-11-27 — App standard WEB-2/3: response headers, nonce CSP on the built and dev pages (Opus 5.5, root cwd)
 
 `2ca7372` every runtime response carries the WEB-2 headers and a same-site request is refused (WEB-3). `802f004` the runtime serves the built page itself (`npm run build:web`, then `http://127.0.0.1:8731/`): a fresh nonce CSP per load with `strict-dynamic`, Trusted Types with no policy, and assets confined to `dist/web/assets` (a version without the containment check served an outside file through `..%2f`, test red). `46a8cfd` the Vite dev page gets the same CSP with one nonce per dev-server start (`html.cspNonce`); Trusted Types is report-only there because Vite's error overlay writes innerHTML. The build has no fixed nonce (test). Live: both pages rendered with a clean console and eval blocked. All pushed 2026-11-27 (`2ca7372..9b1ae08`).

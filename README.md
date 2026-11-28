@@ -91,6 +91,8 @@ Frames, in order per iteration: `thinking` · `token` · `tool_call` · `turn` (
 npm test          # offline loop, provider, MCP and UI tests
 npm run typecheck
 npm run smoke     # starts the real runtime against a fixture MCP server, hits every route, stops it by PID
+npm run test:browser   # the built page in Chromium, Firefox and WebKit: axe WCAG 2.2 AAA, focus walk, speed budgets,
+                       # colour scheme / contrast / forced colours / reduced motion, drafts and Undo (GAUNTLET.md §9)
 ```
 
 | file | what it pins | channel |

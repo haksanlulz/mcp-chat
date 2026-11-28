@@ -18,6 +18,7 @@
     "build:web": "vite build",
     "test": "vitest run",
     "smoke": "node --import tsx smoke.ts",
+    "test:browser": "playwright test",
     "screenshot": "node tools/screenshot.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint ."
@@ -31,6 +32,8 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.64.1",
     "@types/node": "^22.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

@@ -32,3 +32,7 @@ jobs:
       - run: npm test
       - run: npm run build:web
       - run: npm run smoke
+      # App standard WEB-5 to WEB-8: axe AAA, focus walk, speed budgets, user preferences, Undo and drafts
+      # (test/e2e, GAUNTLET.md §9), against the built page served by the real runtime.
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser

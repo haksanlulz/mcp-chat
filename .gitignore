@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Playwright traces and failure screenshots (npm run test:browser)
+test-results/
 *.log
 .env
 # the local server registry names machine paths; commit the example only

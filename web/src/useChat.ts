@@ -66,8 +66,10 @@ export function useChat() {
     });
   }, []);
 
-  const send = useCallback(async (text: string) => {
-    if (abortRef.current || busy || !text.trim()) return;
+  /** Resolves true when the turn ended in an answer, false otherwise (WEB-8: the caller gives the text back). */
+  const send = useCallback(async (text: string): Promise<boolean> => {
+    if (abortRef.current || busy || !text.trim()) return false;
+    let answered = false;
     const userTurn: Turn = { role: "user", text };
     const history = [...turns, userTurn];
     setTurns([...history, { role: "assistant", parts: [], errors: [], turns: [] }]);
@@ -93,7 +95,7 @@ export function useChat() {
       if (!res.ok || !res.body) {
         const detail = await res.text().catch(() => "");
         fail(`HTTP ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`);
-        return;
+        return false;
       }
       const traceId = res.headers.get("x-mcp-chat-trace");
       if (traceId) patch((a) => { a.traceId = traceId; });
@@ -133,6 +135,7 @@ export function useChat() {
           if (!e.callId) patch((a) => a.errors.push(String(e.message)));
         } else if (e.type === "done") {
           complete = true;
+          answered = e.stoppedBy === "answer";
           patch((a) => {
             a.stoppedBy = e.stoppedBy as "answer" | "cap" | "error";
             if (a.stoppedBy !== "answer") a.parts = a.parts.map((p) => p.kind === "tool" && p.call.status === "running"
@@ -142,6 +145,7 @@ export function useChat() {
       }
       if (!complete) throw new Error("response stream ended before done");
     } catch (err) {
+      answered = false;
       fail(ctrl.signal.aborted ? "request cancelled" : err instanceof Error ? err.message : String(err));
     } finally {
       if (abortRef.current === ctrl) {
@@ -149,12 +153,15 @@ export function useChat() {
         abortRef.current = null;
       }
     }
+    return answered;
   }, [busy, turns, patchLast]);
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
   const reset = useCallback(() => { abortRef.current?.abort(); abortRef.current = null; setBusy(false); setTurns([]); }, []);
+  /** WEB-8: put back a conversation that "new chat" cleared (Undo). Ignored while a request runs. */
+  const restore = useCallback((saved: Turn[]) => { if (!abortRef.current) setTurns(saved); }, []);
 
-  return { turns, busy, send, stop, reset };
+  return { turns, busy, send, stop, reset, restore };
 }
 
 export async function* sse(body: ReadableStream<Uint8Array>, signal?: AbortSignal): AsyncIterable<unknown> {
