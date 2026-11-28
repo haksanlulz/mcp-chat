@@ -1,0 +1,4 @@
+# .private-terms-allow.txt — exact tokens the workspace private-terms gate ignores in this repo, one per line,
+# reason after `#`. Word-bounded, case-insensitive. Add a line only for a real false positive.
+abishai james   # package.json "author", public in this repo since 7dce5f5 (2026-09-15); operator permission 2026-11-28
+abishai         # the same author name, first-name match

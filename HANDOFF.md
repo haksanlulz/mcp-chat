@@ -2,9 +2,17 @@
 
 ## Last Updated
 
-### 2026-11-28 — WEB-5/6/7/8 browser gates, Undo, drafts; WEB-1 review cells to gates (Opus 5.5) — branch `web-5-6-7-8`, not merged
+### 2026-11-28 — WEB-5/6/7/8 browser gates, Undo, drafts; WEB-1 review cells to gates (Opus 5.5) — branch `web-5-6-7-8`, merged to main 2026-11-28, not pushed
 
-Built in a worktree (`F:/claude/.claude/worktrees/mcp-chat-web5678`, branch `web-5-6-7-8` from `c3359ef`) because main's checkout held another session's uncommitted work: a dependency bump (vite 8.4.0, @vitejs/plugin-react 6.3.0, eslint 10.16.0; inside ALL-7's 3-day wait until 2026-11-29/30) and `server/egress.ts` with edits to `server/index.ts`, `CHANGELOG.md`, `README.md`. This branch does not touch `server/index.ts`; `package.json`, `package-lock.json`, `CHANGELOG.md` and `README.md` will conflict with that work on merge. Added: `test/e2e/` (standard + preferences specs, canned stream), `playwright.config.ts`, CI step, Undo for "new chat", composer draft in sessionStorage, contrast/forced-colours CSS, eval lint rules, CORS and TRACE assertions. WEB-1: gate 36, review 19, N/A 29, GAP 0. Every new check shown red by a planted fault. **Operator ruling 2026-11-28: merge this branch after the dependency bump lands on main**, then resolve the four conflicting files, rerun `npm test`, `npm run test:browser` and the vite-dev-csp test against vite 8, and push only on the operator's word.
+Built in a worktree (`F:/claude/.claude/worktrees/mcp-chat-web5678`, branch `web-5-6-7-8` from `c3359ef`) because main's checkout held another session's uncommitted work: a dependency bump (vite 8.4.0, @vitejs/plugin-react 6.3.0, eslint 10.16.0; inside ALL-7's 3-day wait until 2026-11-29/30) and `server/egress.ts` with edits to `server/index.ts`, `CHANGELOG.md`, `README.md`. This branch does not touch `server/index.ts`; `package.json`, `package-lock.json`, `CHANGELOG.md` and `README.md` will conflict with that work on merge. Added: `test/e2e/` (standard + preferences specs, canned stream), `playwright.config.ts`, CI step, Undo for "new chat", composer draft in sessionStorage, contrast/forced-colours CSS, eval lint rules, CORS and TRACE assertions. WEB-1: gate 36, review 19, N/A 29, GAP 0. Every new check shown red by a planted fault. **Operator ruling 2026-11-28: merge this branch after the dependency bump lands on main**, then resolve the four conflicting files, rerun `npm test`, `npm run test:browser` and the vite-dev-csp test against vite 8, and push only on the operator's word. *[2026-11-28: merged after `d7e3439` landed; only `HANDOFF.md` and `package-lock.json` conflicted; the lock was rebuilt from main's with `npm install`; suites rerun on vite 8.4.0, results in the merge commit.]*
+
+### 2026-11-28 — App standard ALL-6: the provider address comes from an allowlist (Opus 5.5, root cwd)
+
+`fc31526` (pushed, CI green on Node 22.12 and 24): `server/egress.ts` checks `OPENAI_BASE_URL` and `OLLAMA_BASE_URL` at startup. https goes only to the known providers or hosts in `MCP_CHAT_PROVIDER_HOSTS`; plain http only to loopback or 100.64.0.0/10; no other scheme, no user or password in the address. The test was red first; a mutant without the host check fails 2 of 6; 170/170. Live: an unlisted host stops the runtime, exit 1, and the message names the fix.
+
+⚠️ Uncommitted `package.json` and `package-lock.json` dependency bumps (vite 8, plugin-react 6, eslint 10.16) were in the tree at the time; not from this work and left alone.
+
+verify: `npx vitest run test/egress.test.ts`
 
 ### 2026-11-27 — App standard WEB-2/3: response headers, nonce CSP on the built and dev pages (Opus 5.5, root cwd)
 
