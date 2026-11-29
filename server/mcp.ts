@@ -126,7 +126,7 @@ export class McpManager {
     // Nothing here asks the person first, so only reading is allowed: a tool that declares itself read-only, or a
     // server the config vouches for. Anything else is refused before the server sees it.
     if (l.config.readOnly !== true && !l.readOnlyTools.has(parts.tool)) {
-      this.log({ event: "tool_refused", tool: call.name, reason: "the tool does not declare itself read-only and the config does not vouch for its server" });
+      this.log({ event: "tool_refused", tool: l.tools.some((t) => t.name === call.name) ? call.name : "(unknown)", reason: "the tool does not declare itself read-only and the config does not vouch for its server" });
       return {
         content: `${call.name} was not run: this app runs only read-only tools, and this tool does not declare itself read-only. ` +
           `If every tool on "${parts.server}" only reads, the person who runs this app can set "readOnly": true on that server in the config.`,

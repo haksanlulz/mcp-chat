@@ -148,7 +148,7 @@ export function validateArgs(tool: ToolSpec, args: unknown): string | null {
       // JSON Schema specifies. Under strict mode any one of them rejected every
       // call to that tool before the server was reached. A keyword the declared
       // dialect does define is still checked against its meta-schema.
-      const options = { strictSchema: false, strictNumbers: true, strictTypes: false, strictTuples: false, strictRequired: false, allowUnionTypes: true, allErrors: true };
+      const options = { logger: false as const, strictSchema: false, strictNumbers: true, strictTypes: false, strictTuples: false, strictRequired: false, allowUnionTypes: true, allErrors: true };
       const ajv = dialect === "http://json-schema.org/draft-07/schema#" || dialect === "http://json-schema.org/draft-07/schema"
         ? new Ajv(options) : dialect === "https://json-schema.org/draft/2019-09/schema" || dialect === "https://json-schema.org/draft/2019-09/schema#"
         ? new Ajv2019(options) : dialect === "http://json-schema.org/draft-04/schema#" || dialect === "http://json-schema.org/draft-04/schema"

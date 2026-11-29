@@ -7,6 +7,8 @@
  *     servers (llama-server, Ollama, LM Studio) listen;
  *   - no other scheme, and no user or password inside the address.
  */
+import { StartupError } from "./log.js";
+
 export const KNOWN_PROVIDER_HOSTS = ["api.openai.com", "openrouter.ai", "api.anthropic.com"] as const;
 
 function isLocal(host: string): boolean {
@@ -22,15 +24,15 @@ function isLocal(host: string): boolean {
 export function checkProviderUrl(raw: string, variable: string, extraHosts = process.env.MCP_CHAT_PROVIDER_HOSTS ?? ""): string {
   let u: URL;
   try { u = new URL(raw); }
-  catch { throw new Error(`${variable}="${raw}" is not an address: give a whole URL such as https://openrouter.ai/api/v1 or http://127.0.0.1:8080/v1`); }
-  if (u.username || u.password) throw new Error(`${variable} carries a user or password inside the address: remove it and pass the key in its own variable`);
-  if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error(`${variable} uses ${u.protocol}: only https, or http to this machine or the tailnet`);
+  catch { throw new StartupError(`${variable} is not an address: give a whole URL such as https://openrouter.ai/api/v1 or http://127.0.0.1:8080/v1`); }
+  if (u.username || u.password) throw new StartupError(`${variable} carries a user or password inside the address: remove it and pass the key in its own variable`);
+  if (u.protocol !== "https:" && u.protocol !== "http:") throw new StartupError(`${variable} uses ${u.protocol}: only https, or http to this machine or the tailnet`);
   const host = u.hostname.toLowerCase();
   if (isLocal(host)) return raw.replace(/\/+$/, "");
-  if (u.protocol === "http:") throw new Error(`${variable} sends to ${host} over plain http, which would carry the key in clear: use https`);
+  if (u.protocol === "http:") throw new StartupError(`${variable} sends to ${host} over plain http, which would carry the key in clear: use https`);
   const allowed = new Set<string>([...KNOWN_PROVIDER_HOSTS, ...extraHosts.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)]);
   if (!allowed.has(host)) {
-    throw new Error(`${variable} points at ${host}, which is not a known provider: if you trust it, add it to MCP_CHAT_PROVIDER_HOSTS (comma-separated host names) and start again`);
+    throw new StartupError(`${variable} points at ${host}, which is not a known provider: if you trust it, add it to MCP_CHAT_PROVIDER_HOSTS (comma-separated host names) and start again`);
   }
   return raw.replace(/\/+$/, "");
 }

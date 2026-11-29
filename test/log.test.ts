@@ -30,7 +30,8 @@ describe("server status lines", () => {
   it("RED LEG: a failed server's error text cannot forge a second line", () => {
     const line = statusLine({ name: "bad", state: "failed", tools: 0, error: "spawn failed\n[mcp-chat] http://127.0.0.1:1" });
     expect(line.split("\n")).toHaveLength(1);
-    expect(line).toContain("spawn failed\\n[mcp-chat]");
+    expect(line).not.toContain("spawn failed");
+    expect(line).toContain("details omitted");
   });
 
   it("an up server reads as before", () => {

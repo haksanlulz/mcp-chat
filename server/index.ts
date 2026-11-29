@@ -30,7 +30,7 @@ import { runAgent, type AgentEvent, type Model } from "./agent.js";
 import { parseChatBody } from "./api.js";
 import { McpManager, type ServerConfig } from "./mcp.js";
 import { TraceStore } from "./trace.js";
-import { logSecurity, oneLine, statusLine, type SecurityEvent } from "./log.js";
+import { logSecurity, oneLine, StartupError, statusLine, type SecurityEvent } from "./log.js";
 import { serveWeb } from "./web.js";
 import { OllamaModel } from "./providers/ollama.js";
 import { AnthropicModel } from "./providers/anthropic.js";
@@ -43,9 +43,11 @@ function loadConfig(): Config {
   const path = resolve(process.env.MCP_CHAT_CONFIG ?? "mcp-chat.config.json");
   let raw: string;
   try { raw = readFileSync(path, "utf-8"); }
-  catch { throw new Error(`no config at ${path} — copy mcp-chat.config.example.json to mcp-chat.config.json`); }
-  const cfg = JSON.parse(raw) as Config;
-  if (!Array.isArray(cfg.servers)) throw new Error(`${path}: "servers" must be an array`);
+  catch { throw new StartupError("the config file could not be read (MCP_CHAT_CONFIG, default mcp-chat.config.json): copy mcp-chat.config.example.json to mcp-chat.config.json"); }
+  let cfg: Config;
+  try { cfg = JSON.parse(raw) as Config; }
+  catch { throw new StartupError("the config file is not valid JSON (MCP_CHAT_CONFIG, default mcp-chat.config.json)"); }
+  if (!Array.isArray(cfg.servers)) throw new StartupError('the config file\'s "servers" must be an array');
   return cfg;
 }
 
@@ -116,15 +118,21 @@ const SECURITY_HEADERS: Record<string, string> = {
 const OWN_HOST = "mcp-chat.localhost";
 const LOCAL_HOST = /^(?:localhost|mcp-chat\.localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i;
 
-/** The request path without its query, for log lines. */
+/** Only known route templates reach logs; arbitrary path segments may contain personal data. */
 function pathOf(req: IncomingMessage): string {
-  try { return new URL(req.url ?? "/", "http://127.0.0.1").pathname; } catch { return "(unparsable)"; }
+  try {
+    const path = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
+    if (["/api/chat", "/api/health", "/api/tools", "/api/traces", "/", "/index.html"].includes(path)) return path;
+    if (path.startsWith("/api/trace/")) return "/api/trace/:id";
+    return "(other)";
+  } catch { return "(unparsable)"; }
 }
 
-/** A security event about this request: method, path and the browser's Origin and Sec-Fetch-Site. */
+/** A security event with route, Origin presence and an enumerated Sec-Fetch-Site. */
 function requestEvent(req: IncomingMessage, e: Pick<SecurityEvent, "event" | "status" | "reason">): SecurityEvent {
   const origin = req.headers.origin, site = req.headers["sec-fetch-site"];
-  return { ...e, method: req.method ?? "", path: pathOf(req), ...(origin ? { origin } : {}), ...(typeof site === "string" ? { site } : {}) };
+  return { ...e, method: req.method ?? "", path: pathOf(req), ...(origin ? { origin: "(present)" } : {}),
+    ...(typeof site === "string" ? { site: ["same-origin", "same-site", "cross-site", "none"].includes(site) ? site : "(other)" } : {}) };
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
@@ -182,7 +190,7 @@ async function main(): Promise<void> {
       if (req.method === "POST" && url.pathname === "/api/chat") {
         const parsed = parseChatBody(await readJson(req));
         if (!parsed.ok) {
-          logSecurity(requestEvent(req, { event: "rejected", status: 400, reason: parsed.error }));
+          logSecurity(requestEvent(req, { event: "rejected", status: 400, reason: "Invalid chat body." }));
           return json(res, 400, { error: parsed.error });
         }
         const last = parsed.messages[parsed.messages.length - 1]!;
@@ -240,6 +248,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error(`[mcp-chat] fatal: ${oneLine(err instanceof Error ? err.message : String(err))}`);
+  console.error(err instanceof StartupError
+    ? `[mcp-chat] fatal: ${oneLine(err.message)}`
+    : "[mcp-chat] fatal: startup failed; check configuration and provider settings");
   process.exit(1);
 });

@@ -6,6 +6,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 Not yet released (`package.json` is at 0.1.0). Changes before 2026-11-27 are in the git history.
 
+### Security
+
+- Logs carry no personal data or keys (app standard ALL-5): a failed server's status line omits the upstream error, security events log a route template instead of the raw path, `(present)` instead of the Origin value and an enumerated `Sec-Fetch-Site`, a rejected chat body logs a fixed reason, Ajv's schema warnings are silenced, and a fatal start prints the app's own message (which names the setting and the fix) or a fixed line, never a value from outside. `test/log-privacy.test.ts` plants a name, a phone, an email, an address, a message body and a key through every path and finds none of them in either stream.
+
 ### Added
 
 - The model provider's address is checked at startup against an allowlist (`server/egress.ts`): known hosted providers over https, local and tailnet servers over http, more hosts through `MCP_CHAT_PROVIDER_HOSTS`.

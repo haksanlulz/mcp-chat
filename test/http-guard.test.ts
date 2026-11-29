@@ -91,7 +91,7 @@ describe("WEB-1 (ASVS V16.3): refusals and rejected requests are logged", () => 
   it("RED LEG: a refused request writes one security line with the reason, path and the browser's headers", async () => {
     await raw("/api/tools?probe=refusal", { host: `127.0.0.1:${port}`, origin: "https://evil.example", "sec-fetch-site": "cross-site" });
     await new Promise((r) => setTimeout(r, 200));
-    const e = events().find((x) => x.event === "refused" && x.origin === "https://evil.example" && x.site === "cross-site");
+    const e = events().find((x) => x.event === "refused" && x.origin === "(present)" && x.site === "cross-site");
     expect(e, stderr).toMatchObject({ log: "security", status: 403, method: "GET", path: "/api/tools", reason: "Same-origin access required.", site: "cross-site" });
     expect(String(e!.t)).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
