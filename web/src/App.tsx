@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Markdown } from "./markdown";
 import { ToolCallCard } from "./ToolCallCard";
 import { useChat, type Turn, type TurnInfo } from "./useChat";
+import { safeDetail } from "./errorText";
 
 type Health = { ok: boolean; model: string; servers: Array<{ name: string; state: "up" | "failed"; tools: number; error?: string }>; traces?: boolean };
 
@@ -52,7 +53,7 @@ export function App() {
         <span className="bar__model">{health ? health.model : healthErr ? `runtime unreachable: ${healthErr}` : "…"}</span>
         <span className="bar__servers">
           {health?.servers.map((s) => (
-            <span key={s.name} className={`pill pill--${s.state}`} title={s.state === "up" ? `MCP server "${s.name}" is up with ${s.tools} tools; the model sees them as ${s.name}__<tool>` : `MCP server "${s.name}" failed to start: ${s.error ?? "unknown error"}. The assistant runs with the servers that came up.`}>
+            <span key={s.name} className={`pill pill--${s.state}`} title={s.state === "up" ? `MCP server "${s.name}" is up with ${s.tools} tools; the model sees them as ${s.name}__<tool>` : `MCP server "${s.name}" failed to start: ${s.error ? safeDetail(s.error) : "the runtime sent no reason"}. Check its command and settings in the runtime configuration; the assistant runs with the servers that came up.`}>
               {s.name}{s.state === "up" ? ` ${s.tools}` : " ✗"}
             </span>
           ))}

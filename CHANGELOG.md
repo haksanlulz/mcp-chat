@@ -26,6 +26,7 @@ Not yet released (`package.json` is at 0.1.0). Changes before 2026-11-27 are in 
 
 ### Changed
 
+- A failed chat request says what failed and what to do next (app standard ALL-4): the runtime's own reason for a refused request ("the last message must be from the user"), the iteration cap with its own remedy, a model failure with the provider's reason, each with keys, local paths and stack frames taken out (`web/src/errorText.ts`). An unexpected server error replies with a fixed line; its text stays in the log. A failed MCP server's tooltip gets the same treatment. `test/e2e/errors.spec.ts` sends four failures (4xx, 5xx, a dropped connection, a stream error) and checks the question comes back to the composer and one click resends it; `test/error-strings.test.ts` fails on stock phrases such as "Something went wrong".
 - Every runtime response carries the security headers, and a `same-site` request is refused.
 - API responses and the chat stream are `Cache-Control: no-store` (the stream was `no-cache`).
 - A failed MCP server's error text is escaped in its status line, so it cannot write a second log line.

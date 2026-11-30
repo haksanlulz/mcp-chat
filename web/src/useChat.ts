@@ -10,6 +10,7 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { readSse } from "../../server/providers/stream.js";
+import { httpFailure, streamFailure } from "./errorText";
 
 export type ToolCallView = {
   id: string;
@@ -93,8 +94,8 @@ export function useChat() {
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
-        const detail = await res.text().catch(() => "");
-        fail(`HTTP ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`);
+        // The runtime's JSON error names what to change; httpFailure strips keys, paths and stack frames.
+        fail(httpFailure(res.status, await res.text().catch(() => "")));
         return false;
       }
       const traceId = res.headers.get("x-mcp-chat-trace");
@@ -132,7 +133,7 @@ export function useChat() {
           });
         } else if (e.type === "error") {
           // Tool errors already show on their card; loop-level errors get a line.
-          if (!e.callId) patch((a) => a.errors.push(String(e.message)));
+          if (!e.callId) fail(streamFailure(e.message));
         } else if (e.type === "done") {
           complete = true;
           answered = e.stoppedBy === "answer";
@@ -144,9 +145,11 @@ export function useChat() {
         }
       }
       if (!complete) throw new Error("response stream ended before done");
-    } catch (err) {
+    } catch {
       answered = false;
-      fail(ctrl.signal.aborted ? "request cancelled" : err instanceof Error ? err.message : String(err));
+      fail(ctrl.signal.aborted
+        ? "The chat request was stopped. Send your message again when you are ready."
+        : "The connection to the chat runtime was lost. Check that the runtime is running, then send your message again.");
     } finally {
       if (abortRef.current === ctrl) {
         setBusy(false);

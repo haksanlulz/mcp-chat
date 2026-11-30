@@ -32,3 +32,19 @@ export function parseChatBody(body: unknown): Parsed {
   if (last.role !== "user") return { ok: false, error: "the last message must be from the user" };
   return { ok: true, messages };
 }
+
+/** A request the runtime refuses; its message is the app's own and says what to change. */
+export class BadRequest extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+
+export const UNEXPECTED_ERROR = "the runtime hit an unexpected error; its log on stderr has the event";
+
+/**
+ * The text a failed request's reply carries (app standard ALL-4). A refused body's message is the
+ * app's own and names the fix. Anything else was not expected, and its text (a path, an upstream
+ * reply, a stack) stays in the log, never in the reply.
+ */
+export function shownError(err: unknown): string {
+  return err instanceof BadRequest ? err.message : UNEXPECTED_ERROR;
+}

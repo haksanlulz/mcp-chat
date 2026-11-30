@@ -27,7 +27,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runAgent, type AgentEvent, type Model } from "./agent.js";
-import { parseChatBody } from "./api.js";
+import { BadRequest, parseChatBody, shownError } from "./api.js";
 import { McpManager, type ServerConfig } from "./mcp.js";
 import { TraceStore } from "./trace.js";
 import { logSecurity, oneLine, StartupError, statusLine, type SecurityEvent } from "./log.js";
@@ -74,10 +74,6 @@ function pickModel(cfg: Config): { model: Model; label: string } {
   const baseUrl = checkProviderUrl(process.env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434", "OLLAMA_BASE_URL");
   const think = process.env.MCP_CHAT_THINK === "1";
   return { model: new OllamaModel({ model, baseUrl, think, ...(cfg.system ? { system: cfg.system } : {}) }), label: `ollama:${model}${think ? " (think)" : ""}` };
-}
-
-class BadRequest extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
 }
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
@@ -225,12 +221,13 @@ async function main(): Promise<void> {
         ? requestEvent(req, { event: "rejected", status: err.status, reason: message })
         : requestEvent(req, { event: "error", status: res.headersSent ? 200 : 500, reason: message }));
       if (res.destroyed) return;
+      const shown = shownError(err);
       if (res.headersSent) {
-        res.write(`event: error\ndata: ${JSON.stringify({ type: "error", message })}\n\n`);
+        res.write(`event: error\ndata: ${JSON.stringify({ type: "error", message: shown })}\n\n`);
         res.write(`event: done\ndata: ${JSON.stringify({ type: "done", iterations: 0, stoppedBy: "error" })}\n\n`);
         res.end();
       } else {
-        json(res, err instanceof BadRequest ? err.status : 500, { error: message });
+        json(res, err instanceof BadRequest ? err.status : 500, { error: shown });
       }
     }
   });
