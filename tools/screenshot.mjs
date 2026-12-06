@@ -11,6 +11,8 @@
 // Use a supported Node version from package.json (global WebSocket required).
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const CHROME = process.env.CHROME ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
 // vite binds "localhost", which on some hosts is ::1 only — do not write 127.0.0.1 here.
@@ -25,7 +27,7 @@ const OUT = "docs/screenshot.png";
 
 const chrome = spawn(CHROME, [
   "--headless=new", `--remote-debugging-port=${PORT}`, "--remote-allow-origins=*",
-  "--window-size=1000,470", "--hide-scrollbars", "--no-first-run", "--user-data-dir=" + process.env.TEMP + "/mcp-chat-shot",
+  "--window-size=1000,470", "--hide-scrollbars", "--no-first-run", "--user-data-dir=" + join(tmpdir(), "mcp-chat-shot"),
   "about:blank",
 ], { stdio: "ignore" });
 const cleanup = () => { try { chrome.kill(); } catch {} };
