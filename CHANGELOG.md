@@ -4,7 +4,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
-Not yet released (`package.json` is at 0.1.0). Changes before 2026-11-27 are in the git history.
+## [0.1.0] - 2026-12-06
+
+First release. Changes before 2026-11-27 are in the git history.
 
 ### Security
 
