@@ -11,6 +11,7 @@
 import { useCallback, useRef, useState } from "react";
 import { readSse } from "../../server/providers/stream.js";
 import { httpFailure, streamFailure } from "./errorText";
+import { MAX_CONTENT, MAX_MESSAGES } from "../../server/api.js";
 
 export type ToolCallView = {
   id: string;
@@ -61,6 +62,15 @@ export function toWire(turns: Turn[]): WireMessage[] {
   return out;
 }
 
+/** Why the runtime would refuse this history (POST /api/chat limits), with the fix; null when it fits. */
+export function chatTooLong(wire: Array<{ role: string; content: string }>): string | null {
+  if (wire.length > MAX_MESSAGES || wire.some((m) => m.content.length > MAX_CONTENT)) {
+    return `This chat is longer than the runtime accepts (${MAX_MESSAGES} messages, ${MAX_CONTENT.toLocaleString("en-US")} characters each). ` +
+      "Start a new chat, then send your message again.";
+  }
+  return null;
+}
+
 /**
  * The transcript with an unfinished last turn marked as stopped, for keeping after its request is abandoned
  * ("new chat" Undo): an abandoned request never sends its terminal frames, so its turn would stay pending.
@@ -101,6 +111,13 @@ export function useChat() {
     let answered = false;
     const userTurn: Turn = { role: "user", text };
     const history = [...turns, userTurn];
+    const wire = toWire(history);
+    const tooLong = chatTooLong(wire);
+    if (tooLong) {
+      // the runtime would refuse it; say so here, and the question goes back to the composer
+      setTurns([...history, { role: "assistant", parts: [], errors: [tooLong], turns: [], stoppedBy: "error" }]);
+      return false;
+    }
     setTurns([...history, { role: "assistant", parts: [], errors: [], turns: [] }]);
     setBusy(true);
     const ctrl = new AbortController();
@@ -118,7 +135,7 @@ export function useChat() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: toWire(history) }),
+        body: JSON.stringify({ messages: wire }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {

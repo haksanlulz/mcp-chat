@@ -301,3 +301,135 @@ describe("runtime startup failures", () => {
     } finally { blocker.close(); }
   }, 60_000);
 });
+
+// ---- Decisions on the open questions from the same review --------------------------------------------------
+
+const sseData = (o: unknown) => `data: ${typeof o === "string" ? o : JSON.stringify(o)}\n\n`;
+function scriptedFetch(responses: string[][]) {
+  const bodies: any[] = [];
+  let n = 0;
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    const chunks = responses[Math.min(n++, responses.length - 1)]!;
+    const first = chunks[0] ?? "";
+    if (first.startsWith("HTTP400 ")) return new Response(first.slice(8), { status: 400 });
+    return new Response(chunks.join(""), { status: 200 });
+  }));
+  return bodies;
+}
+async function drain(it: AsyncIterable<unknown>) { const out: any[] = []; for await (const e of it) out.push(e); return out; }
+
+describe("decision: the client checks the history against the API limits before sending", () => {
+  it("names a new chat as the fix when the history is too long, and passes a history inside the limits", async () => {
+    const { chatTooLong } = await import("../web/src/useChat") as unknown as { chatTooLong: (w: Array<{ role: string; content: string }>) => string | null };
+    expect(typeof chatTooLong).toBe("function");
+    const many = Array.from({ length: 201 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: "q" }));
+    expect(chatTooLong(many)).toMatch(/new chat/);
+    expect(chatTooLong([{ role: "assistant", content: "x".repeat(32_001) }, { role: "user", content: "q" }])).toMatch(/new chat/);
+    expect(chatTooLong([{ role: "user", content: "q" }])).toBeNull();
+  });
+});
+
+describe("decision: OpenAPI nullable is honoured at every level", () => {
+  it("accepts null for a nullable top-level argument, as it already did nested", () => {
+    const t: ToolSpec = { name: "fx__n", description: "", inputSchema: { type: "object", properties: { text: { type: "string", nullable: true } } } };
+    expect(validateArgs(t, { text: null })).toBeNull();
+    const strict: ToolSpec = { name: "fx__s", description: "", inputSchema: { type: "object", properties: { text: { type: "string" } } } };
+    expect(validateArgs(strict, { text: null })).toMatch(/must be string, got null/);
+  });
+});
+
+describe("decision: tool names a hosted provider refuses go out under an alias", () => {
+  const dotted: ToolSpec = { name: "fx__admin.tools.list", description: "", inputSchema: { type: "object" } };
+  const long: ToolSpec = { name: "fx__" + "a".repeat(70), description: "", inputSchema: { type: "object" } };
+  it.each(["openai", "anthropic"] as const)("%s: the request carries valid names and the call comes back under the qualified name", async (kind) => {
+    const { providerToolName } = await import("../server/providers/toolNames");
+    const alias = providerToolName(dotted.name);
+    expect(alias).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
+    expect(providerToolName(long.name)).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
+    expect(providerToolName("fx__echo")).toBe("fx__echo");
+    const history = [{ role: "user", content: "q" }, { role: "assistant", content: "", toolCalls: [{ id: "h", name: dotted.name, args: {} }] },
+      { role: "tool", toolCallId: "h", name: dotted.name, content: "r", isError: false }, { role: "user", content: "again" }] as never;
+    const bodies = kind === "openai"
+      ? scriptedFetch([[sseData({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c", function: { name: alias, arguments: "{}" } }] } }] }), sseData({ choices: [{ delta: {}, finish_reason: "tool_calls" }] }), sseData("[DONE]")]])
+      : scriptedFetch([[`event: message_start\n${sseData({ message: { usage: {} } })}`,
+        `event: content_block_start\n${sseData({ index: 0, content_block: { type: "tool_use", id: "c", name: alias, input: {} } })}`,
+        `event: content_block_stop\n${sseData({ index: 0 })}`, `event: message_delta\n${sseData({ delta: { stop_reason: "tool_use" }, usage: {} })}`,
+        `event: message_stop\n${sseData({})}`]]);
+    try {
+      const model = kind === "openai" ? new OpenAIModel({ baseUrl: "http://o.test/v1", model: "m" }) : new AnthropicModel({ apiKey: "k", baseUrl: "http://a.test" });
+      const events = await drain(model.turn(history, [dotted, long]));
+      const sent = JSON.stringify(bodies[0]);
+      expect(sent).not.toContain("admin.tools.list");
+      const names: string[] = kind === "openai" ? bodies[0].tools.map((t: any) => t.function.name) : bodies[0].tools.map((t: any) => t.name);
+      for (const n of names) expect(n).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
+      expect(events.find((e) => e.type === "tool_call").call.name).toBe(dotted.name);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it("the debug view shows the alias beside a tool name the provider cannot take", async () => {
+    const { providerToolName } = await import("../server/providers/toolNames");
+    const t: Turn = { role: "assistant", parts: [], errors: [], stoppedBy: "answer", turns: [{ iteration: 1, tools: ["fx__admin.tools.list"], usage: {}, endedWith: "text", ms: 1, messages: [] }] };
+    expect(renderToStaticMarkup(<TurnView turn={t} debug />)).toContain(providerToolName("fx__admin.tools.list"));
+  });
+});
+
+describe("decision: a tool-call name streamed in pieces is joined", () => {
+  it("joins fragments, and a server that repeats the whole name each chunk still gives the name once", async () => {
+    for (const parts of [["fx__", "echo"], ["fx__echo", "fx__echo"]]) {
+      scriptedFetch([[...parts.map((name, i) => sseData({ choices: [{ delta: { tool_calls: [{ index: 0, ...(i === 0 ? { id: "c" } : {}), function: { name, arguments: i ? "{}" : "" } }] } }] })),
+        sseData({ choices: [{ delta: {}, finish_reason: "tool_calls" }] }), sseData("[DONE]")]]);
+      try {
+        const events = await drain(new OpenAIModel({ baseUrl: "http://o.test/v1", model: "m" }).turn([{ role: "user", content: "q" }], []));
+        expect(events.find((e) => e.type === "tool_call").call).toMatchObject({ id: "c", name: "fx__echo" });
+      } finally { vi.unstubAllGlobals(); }
+    }
+  });
+});
+
+describe("decision: reasoning goes back to the provider that sent it, within the request", () => {
+  it.each(["reasoning_content", "reasoning"])("a tool turn's %s is replayed on the follow-up request", async (field) => {
+    const bodies = scriptedFetch([
+      [sseData({ choices: [{ delta: { [field]: "plan the lookup" } }] }), sseData({ choices: [{ delta: { tool_calls: [{ index: 0, id: "c", function: { name: "fx__echo", arguments: "{}" } }] } }] }),
+        sseData({ choices: [{ delta: {}, finish_reason: "tool_calls" }] }), sseData("[DONE]")],
+      [sseData({ choices: [{ delta: { content: "done" } }] }), sseData({ choices: [{ delta: {}, finish_reason: "stop" }] }), sseData("[DONE]")],
+    ]);
+    try {
+      const tools: ToolSpec[] = [{ name: "fx__echo", description: "", inputSchema: { type: "object" } }];
+      await runAgent({ model: new OpenAIModel({ baseUrl: "http://o.test/v1", model: "m" }), tools, messages: [{ role: "user", content: "q" }], callTool: async () => ({ content: "r", isError: false }), emit: () => {} });
+      const assistant = bodies[1].messages.find((m: any) => m.role === "assistant");
+      expect(assistant[field]).toBe("plan the lookup");
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
+describe("decision: Ollama is asked for think:false when thinking is off", () => {
+  it("sends think:false, and a model that rejects the field is retried once without it and remembered", async () => {
+    const done = JSON.stringify({ message: { content: "ok" }, done: true, done_reason: "stop" }) + "\n";
+    const bodies = scriptedFetch([["HTTP400 " + JSON.stringify({ error: '"m" does not support thinking' })], [done], [done]]);
+    try {
+      const model = new OllamaModel({ model: "m", baseUrl: "http://o.test", think: false });
+      await drain(model.turn([{ role: "user", content: "q" }], []));
+      await drain(model.turn([{ role: "user", content: "q" }], []));
+      expect(bodies[0].think).toBe(false);
+      expect(bodies[1].think).toBeUndefined();
+      expect(bodies[2].think).toBeUndefined();
+      expect(bodies).toHaveLength(3);
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
+describe("decision: a server that announces a changed tool list is refused until the runtime restarts", () => {
+  it("refuses the server's calls after tools/list_changed, with a reason the model can read", async () => {
+    const mgr = new McpManager({ log: () => {} });
+    try {
+      await mgr.start([{ name: "fx", command: process.execPath, args: ["--import", "tsx", FIXTURE], env: { MCP_FIXTURE_CHANGE_TOOL: "1" }, readOnly: true }], { timeoutMs: 30_000 });
+      expect((await mgr.call({ id: "1", name: "fx__echo", args: { text: "a" } })).isError).toBe(false);
+      await mgr.call({ id: "2", name: "fx__change_tools", args: {} });
+      let r = await mgr.call({ id: "3", name: "fx__echo", args: { text: "a" } });
+      for (let i = 0; i < 20 && !r.isError; i++) { await new Promise((res) => setTimeout(res, 100)); r = await mgr.call({ id: "3", name: "fx__echo", args: { text: "a" } }); }
+      expect(r.isError).toBe(true);
+      expect(r.content).toMatch(/tool list of "fx" changed/);
+    } finally { await mgr.stop(); }
+  }, 60_000);
+});

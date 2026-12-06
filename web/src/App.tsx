@@ -3,6 +3,7 @@ import { Markdown } from "./markdown";
 import { ToolCallCard } from "./ToolCallCard";
 import { settleUnfinished, useChat, type Turn, type TurnInfo } from "./useChat";
 import { safeDetail } from "./errorText";
+import { providerToolName } from "../../server/providers/toolNames.js";
 
 type Health = { ok: boolean; model: string; servers: Array<{ name: string; state: "up" | "failed"; tools: number; error?: string }>; traces?: boolean };
 
@@ -151,7 +152,8 @@ function TurnStrip({ info }: { info: TurnInfo }) {
           </div>
         ))}
         <div className="turnstrip__label">tools offered</div>
-        <pre className="msg__body">{info.tools.join("\n")}</pre>
+        {/* a name OpenAI and Anthropic cannot take is sent to them under an alias (server/providers/toolNames.ts) */}
+        <pre className="msg__body">{info.tools.map((n) => (providerToolName(n) === n ? n : `${n} (sent to hosted providers as ${providerToolName(n)})`)).join("\n")}</pre>
       </div>
     </details>
   );
