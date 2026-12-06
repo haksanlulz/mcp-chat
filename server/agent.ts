@@ -130,8 +130,10 @@ export function validateArgs(tool: ToolSpec, args: unknown): string | null {
       }
     }
     for (const [k, v] of Object.entries(args)) {
-      const spec = props[k] as { type?: unknown } | undefined;
+      const spec = props[k] as { type?: unknown; nullable?: unknown } | undefined;
       const t = jsonType(v);
+      // OpenAPI `nullable: true` admits null here as Ajv admits it below, so both levels agree
+      if (t === "null" && spec?.nullable === true) continue;
       if (typeof spec?.type === "string" && spec.type !== t && !(spec.type === "number" && t === "integer")) {
         return tool.name + ': argument "' + k + '" must be ' + spec.type + ", got " + t;
       }
@@ -144,8 +146,9 @@ export function validateArgs(tool: ToolSpec, args: unknown): string | null {
       rejectExternalRefs(schema);
       if (strictKeys) schema.additionalProperties = false;
       const dialect = schema.$schema;
-      // Unknown keywords (vendor "x-" hints, OpenAPI "nullable") are ignored, as
-      // JSON Schema specifies. Under strict mode any one of them rejected every
+      // Unknown keywords (vendor "x-" hints) are ignored, as JSON Schema
+      // specifies; OpenAPI "nullable: true" is honoured (Ajv supports it, and a
+      // server that declares it accepts null). Under strict mode any one of them rejected every
       // call to that tool before the server was reached. A keyword the declared
       // dialect does define is still checked against its meta-schema.
       const options = { logger: false as const, strictSchema: false, strictNumbers: true, strictTypes: false, strictTuples: false, strictRequired: false, allowUnionTypes: true, allErrors: true };

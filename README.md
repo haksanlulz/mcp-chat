@@ -16,7 +16,7 @@ None of those are bugs a unit test would write. Each is a correct response read 
 
 This is what makes it a testbed instead of a chat window. Press **debug** in the header:
 
-- **thinking**: the model's reasoning, streamed as its own block above the calls it leads to, when the provider exposes it. Ollama: `MCP_CHAT_THINK=1` (probed once; a model without thinking, like `qwen3-coder`, is remembered and asked without it). Anthropic: `ANTHROPIC_THINKING_BUDGET=<tokens>`. Never merged into the answer.
+- **thinking**: the model's reasoning, streamed as its own block above the calls it leads to, when the provider exposes it. Ollama: `MCP_CHAT_THINK=1` (probed once; a model without thinking, like `qwen3-coder`, is remembered and asked without it; without the setting, Ollama is asked for `think: false`, probed the same way). Anthropic: `ANTHROPIC_THINKING_BUDGET=<tokens>`. Never merged into the answer.
 - **turn strips**: one per model iteration. Expand a strip to inspect the conversation messages, tool names, timing and any token counts supplied by the provider. The provider formats its own wire request, including system instructions and full tool schemas, separately.
 - **traces**: with `MCP_CHAT_TRACE=1` every request's frames go to `traces/<id>.jsonl` (gitignored, unredacted on purpose), the id comes back in an `x-mcp-chat-trace` header, and `GET /api/traces` / `GET /api/trace/:id` read them back. The turn footer links to the trace.
 
@@ -31,7 +31,7 @@ What it is: a TypeScript runtime that spawns MCP servers over stdio, hands their
 ## Run
 
 ```
-npm ci                    # Node 22.12+ on the 22.x line, or supported Node 24/26+
+npm ci                    # Node 22.13+ on the 22.x line, or supported Node 24/26+
 cp mcp-chat.config.example.json mcp-chat.config.json   # edit the servers list
 npm run dev:server        # runtime on http://127.0.0.1:8731
 npm run dev:web           # UI on http://127.0.0.1:5173, proxies /api to the runtime
@@ -70,9 +70,9 @@ So any model, as long as it sits behind one of those three wires and can call to
 }
 ```
 
-**Only read-only tools run.** Nothing here asks you before a tool call, so a call runs only when the tool declares `annotations.readOnlyHint: true`, or its server has `"readOnly": true` in this file (you vouch that every tool on it only reads). Any other call is refused before the server sees it, and the model is told why.
+**Only read-only tools run.** Nothing here asks you before a tool call, so a call runs only when the tool declares `annotations.readOnlyHint: true`, or its server has `"readOnly": true` in this file (you vouch that every tool on it only reads). Any other call is refused before the server sees it, and the model is told why. The tool list and its read-only hints are read once, at start: a server that announces its tool list changed has its calls refused until the runtime restarts.
 
-Each server's tools are exposed to the model as `<name>__<tool>`, so two servers can both have a `search`. A server that fails to start is reported on `/api/health` and in the UI's header; the assistant runs with whatever came up. The child process gets `PATH` and the platform basics plus the `env` you give it, and nothing else from the shell.
+Each server's tools are exposed to the model as `<name>__<tool>`, so two servers can both have a `search`. OpenAI and Anthropic take only `[a-zA-Z0-9_-]{1,64}`, so a longer name or one with other characters (MCP allows dots) is sent to them under an alias, shown beside the name in the debug view. A server that fails to start is reported on `/api/health` and in the UI's header; the assistant runs with whatever came up. The child process gets `PATH` and the platform basics plus the `env` you give it, and nothing else from the shell.
 
 ## HTTP
 
@@ -110,13 +110,13 @@ npm run test:browser   # the built page in Chromium, Firefox and WebKit: axe WCA
 | `test/web.test.tsx` | error card, cap note, no result-as-text, SSE reassembly, bold; debug view: thinking block, turn strips, prompt disclosure | `react-dom/server`, no browser |
 | `test/markdown.test.tsx` | the markdown subset: headings, nested lists, bold/italic nesting, code, links + bare-URL autolink, no HTML path, `javascript:` refused | `react-dom/server`, no browser |
 
-Every RED LEG test was shown to fail when its rule was removed before it was trusted (mutation-probed 2026-09-15, 09-18, 09-19, 09-20 ×2). CI targets Node 22.12 and 24.
+Every RED LEG test was shown to fail when its rule was removed before it was trusted (mutation-probed 2026-09-15, 09-18, 09-19, 09-20 ×2). CI targets Node 22.13 and 24.
 
 ## Rules the loop enforces
 
 Each has a test in `test/agent.test.ts`. The UI's own rules live in `test/web.test.tsx`; the providers' in `test/providers.test.ts`; the manager's in `test/mcp.test.ts`.
 
-1. **Arguments are validated against the tool's `inputSchema` before any call**: missing required key, unknown key (with a near-miss suggestion), wrong type, and nested constraints. Draft 2020-12 (the default), 2019-09, draft-07 and draft-04 are supported; keywords the dialect does not define (vendor `x-` hints, OpenAPI `nullable`) are ignored as JSON Schema specifies; other dialects, external references and async schemas fail closed. For simple top-level schemas with no `additionalProperties`, the typo guard intentionally rejects unknown keys even though JSON Schema normally permits them. Set `additionalProperties: true` to permit them, or specify an appropriate schema. Composed and pattern-property schemas use their schema rules. A bad call becomes an `isError` result the model can read, and the tool is never invoked.
+1. **Arguments are validated against the tool's `inputSchema` before any call**: missing required key, unknown key (with a near-miss suggestion), wrong type, and nested constraints. Draft 2020-12 (the default), 2019-09, draft-07 and draft-04 are supported; keywords the dialect does not define (vendor `x-` hints) are ignored as JSON Schema specifies, except OpenAPI `nullable: true`, which admits null at every level; other dialects, external references and async schemas fail closed. For simple top-level schemas with no `additionalProperties`, the typo guard intentionally rejects unknown keys even though JSON Schema normally permits them. Set `additionalProperties: true` to permit them, or specify an appropriate schema. Composed and pattern-property schemas use their schema rules. A bad call becomes an `isError` result the model can read, and the tool is never invoked.
 2. **A tool error is surfaced as an error frame and fed back. It never becomes text.** The UI renders it as a failed card with "this is not an answer". A thrown tool becomes an `isError` result instead of a crash.
 3. **The iteration cap is loud.** Hitting it emits an `error` frame and `done(cap)`. Nothing is truncated quietly.
 4. **Unknown tool names are refused before any call.**

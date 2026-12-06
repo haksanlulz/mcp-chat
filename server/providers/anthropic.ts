@@ -11,6 +11,7 @@
 import type { Message, Model, ModelEvent, ToolSpec } from "../agent.js";
 import { providerState } from "../agent.js";
 import { readSse } from "./stream.js";
+import { toolNameMap } from "./toolNames.js";
 
 export type AnthropicOptions = {
   apiKey: string;
@@ -45,6 +46,7 @@ export class AnthropicModel implements Model {
     signal?.throwIfAborted();
     const budget = this.opts.thinkingBudget;
     const maxTokens = this.opts.maxTokens ?? 2048;
+    const names = toolNameMap(tools.map((t) => t.name));
     const body = {
       model: this.opts.model ?? "claude-sonnet-5",
       // extended thinking requires max_tokens > budget_tokens
@@ -52,8 +54,8 @@ export class AnthropicModel implements Model {
       stream: true,
       ...(budget ? { thinking: { type: "enabled", budget_tokens: budget } } : {}),
       ...(this.opts.system ? { system: this.opts.system } : {}),
-      messages: toAnthropic(messages),
-      tools: tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema })),
+      messages: toAnthropic(messages, names.out),
+      tools: tools.map((t) => ({ name: names.out(t.name), description: t.description, input_schema: t.inputSchema })),
     };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.opts.timeoutMs ?? 120_000);
@@ -136,7 +138,7 @@ export class AnthropicModel implements Model {
               catch { args = { _raw: pending.json }; argumentError = `${pending.name}: tool arguments are not valid JSON`; }
               const block = blocks.get(data.index);
               if (block?.type === "tool_use") block.input = args;
-              yield { type: "tool_call", call: { id: pending.id, name: pending.name, args, ...(argumentError ? { argumentError } : {}) } };
+              yield { type: "tool_call", call: { id: pending.id, name: names.back(pending.name), args, ...(argumentError ? { argumentError } : {}) } };
               pending = null;
             }
             break;
@@ -162,7 +164,7 @@ export class AnthropicModel implements Model {
 }
 
 /** Loop messages -> Anthropic turns. Consecutive tool results fold into one user turn, as the API requires. */
-function toAnthropic(messages: Message[]): Array<{ role: "user" | "assistant"; content: string | Block[] }> {
+function toAnthropic(messages: Message[], name: (qualified: string) => string): Array<{ role: "user" | "assistant"; content: string | Block[] }> {
   const out: Array<{ role: "user" | "assistant"; content: string | Block[] }> = [];
   for (const m of messages) {
     if (m.role === "user") {
@@ -175,7 +177,7 @@ function toAnthropic(messages: Message[]): Array<{ role: "user" | "assistant"; c
       }
       const blocks: Block[] = [];
       if (m.content) blocks.push({ type: "text", text: m.content });
-      for (const c of m.toolCalls ?? []) blocks.push({ type: "tool_use", id: c.id, name: c.name, input: c.args });
+      for (const c of m.toolCalls ?? []) blocks.push({ type: "tool_use", id: c.id, name: name(c.name), input: c.args });
       out.push({ role: "assistant", content: blocks.length ? blocks : "" });
     } else {
       const block: Block = { type: "tool_result", tool_use_id: m.toolCallId, content: m.content, ...(m.isError ? { is_error: true } : {}) };

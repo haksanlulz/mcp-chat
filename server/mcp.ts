@@ -11,6 +11,7 @@
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolCall, ToolResult, ToolSpec } from "./agent.js";
 import { logSecurity, type SecurityEvent } from "./log.js";
 
@@ -45,7 +46,7 @@ export function split(qualified: string): { server: string; tool: string } | nul
   return { server: qualified.slice(0, i), tool: qualified.slice(i + SEP.length) };
 }
 
-type Live = { config: ServerConfig; client: Client; tools: ToolSpec[]; readOnlyTools: Set<string> };
+type Live = { config: ServerConfig; client: Client; tools: ToolSpec[]; readOnlyTools: Set<string>; stale?: boolean };
 
 export class McpManager {
   private live = new Map<string, Live>();
@@ -107,6 +108,12 @@ export class McpManager {
         this.live.set(config.name, { config, client, tools, readOnlyTools });
         // A server that exits later is reported as failed and its tools are withdrawn. stop() removes its
         // entries before closing them, so a deliberate stop is not reported.
+        // The tools and read-only approvals were read once, at start. A server that says its list changed may
+        // have changed a schema or withdrawn readOnlyHint, so its calls are refused until the runtime restarts.
+        client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+          const l = this.live.get(config.name);
+          if (l?.client === client) l.stale = true;
+        });
         client.onclose = () => {
           if (this.live.get(config.name)?.client !== client) return;
           this.live.delete(config.name);
@@ -136,6 +143,13 @@ export class McpManager {
     const parts = split(call.name);
     const l = parts ? this.live.get(parts.server) : undefined;
     if (!parts || !l) return { content: `no running server for tool "${call.name}"`, isError: true };
+    if (l.stale) {
+      return {
+        content: `${call.name} was not run: the tool list of "${parts.server}" changed after this app read it, so its tools and their ` +
+          "read-only status are no longer known. The person who runs this app can restart it to read the new list.",
+        isError: true,
+      };
+    }
     // Nothing here asks the person first, so only reading is allowed: a tool that declares itself read-only, or a
     // server the config vouches for. Anything else is refused before the server sees it.
     if (l.config.readOnly !== true && !l.readOnlyTools.has(parts.tool)) {
