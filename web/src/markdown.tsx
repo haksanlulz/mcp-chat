@@ -12,13 +12,14 @@ type Block =
   | { kind: "h"; level: number; text: string }
   | { kind: "p"; lines: string[] }
   | { kind: "code"; lang: string; text: string }
-  | { kind: "list"; ordered: boolean; items: ListItem[] };
+  | { kind: "list"; ordered: boolean; start?: number; items: ListItem[] };
 
 type ListItem = { text: string; children?: Block[] };
 
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^(\s*)[-*+]\s+(.*)$/;
 const NUMBERED = /^(\s*)\d+[.)]\s+(.*)$/;
+const FIRST_NUMBER = /^\s*(\d+)/;
 const FENCE = /^```\s*(\S*)\s*$/;
 
 export function parse(text: string): Block[] {
@@ -70,7 +71,9 @@ function parseBlocks(lines: string[], baseIndent: number): Block[] {
         items.push({ text: m[2]! });
         i++;
       }
-      out.push({ kind: "list", ordered, items });
+      // a numbered list keeps its first number ("8. ..." is the eighth item, not the first)
+      const start = ordered ? Number(FIRST_NUMBER.exec(line)?.[1] ?? 1) : 1;
+      out.push({ kind: "list", ordered, ...(start !== 1 ? { start } : {}), items });
       continue;
     }
 
@@ -116,7 +119,11 @@ function showsHost(text: string, host: string): boolean {
   const t = text.toLowerCase();
   for (const h of new Set([host, host.replace(/^www\./, "")])) {
     for (let i = t.indexOf(h); i !== -1; i = t.indexOf(h, i + 1)) {
-      if (!/[a-z0-9.-]/.test(t[i - 1] ?? "") && !/[a-z0-9-]/.test(t[i + h.length] ?? "")) return true;
+      // after the name: not a host character, and not a dot that continues into a longer name
+      // ("evil.example.bank.example" does not show evil.example; "evil.example." ending a sentence does)
+      const after = t[i + h.length] ?? "";
+      const continues = /[a-z0-9-]/.test(after) || (after === "." && /[a-z0-9-]/.test(t[i + h.length + 1] ?? ""));
+      if (!/[a-z0-9.-]/.test(t[i - 1] ?? "") && !continues) return true;
     }
   }
   return false;
@@ -172,7 +179,7 @@ function renderBlocks(blocks: Block[]): ReactNode[] {
         const items = b.items.map((it, j) => (
           <li key={j}>{inline(it.text)}{it.children ? renderBlocks(it.children) : null}</li>
         ));
-        return b.ordered ? <ol key={i}>{items}</ol> : <ul key={i}>{items}</ul>;
+        return b.ordered ? <ol key={i} start={b.start}>{items}</ol> : <ul key={i}>{items}</ul>;
       }
       case "p":
         return (

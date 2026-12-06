@@ -41,13 +41,41 @@ export type Turn =
 
 type WireMessage = { role: "user" | "assistant"; content: string };
 
-function toWire(turns: Turn[]): WireMessage[] {
+export function toWire(turns: Turn[]): WireMessage[] {
   // The runtime keeps tool messages inside a single request; across requests
   // we send the human-readable transcript only. Good enough for a chat; a
   // later version can round-trip tool history.
-  return turns.map((t) => t.role === "user"
-    ? { role: "user", content: t.text }
-    : { role: "assistant", content: t.parts.filter((p) => p.kind === "text").map((p) => (p as { text: string }).text).join("") });
+  // An exchange that did not end in an answer is left out: its question went back to the composer to be sent
+  // again, and a refused one (too long, say) would otherwise be refused again on every later request.
+  const out: WireMessage[] = [];
+  for (let i = 0; i < turns.length; i++) {
+    const t = turns[i]!;
+    const next = turns[i + 1];
+    if (t.role === "user") {
+      if (next?.role === "assistant" && next.stoppedBy !== "answer") { i++; continue; }
+      out.push({ role: "user", content: t.text });
+    } else if (t.stoppedBy === "answer") {
+      out.push({ role: "assistant", content: t.parts.filter((p) => p.kind === "text").map((p) => (p as { text: string }).text).join("") });
+    }
+  }
+  return out;
+}
+
+/**
+ * The transcript with an unfinished last turn marked as stopped, for keeping after its request is abandoned
+ * ("new chat" Undo): an abandoned request never sends its terminal frames, so its turn would stay pending.
+ */
+export function settleUnfinished(turns: Turn[]): Turn[] {
+  const last = turns[turns.length - 1];
+  if (!last || last.role !== "assistant" || last.stoppedBy) return turns;
+  const settled: Turn = {
+    ...last,
+    stoppedBy: "error",
+    errors: [...last.errors, "The chat request was stopped. Send your message again when you are ready."],
+    parts: last.parts.map((p) => p.kind === "tool" && p.call.status === "running"
+      ? { kind: "tool", call: { ...p.call, status: "error", result: "request ended before the tool returned" } } : p),
+  };
+  return [...turns.slice(0, -1), settled];
 }
 
 export function useChat() {
