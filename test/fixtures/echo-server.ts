@@ -8,6 +8,10 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
+import { writeFileSync } from "node:fs";
+
+// MCP_FIXTURE_MARKER: write this process's pid there, so a test can see whether it was started and stopped.
+if (process.env.MCP_FIXTURE_MARKER) writeFileSync(process.env.MCP_FIXTURE_MARKER, String(process.pid));
 
 const server = new Server({ name: "echo-fixture", version: "0.0.0" }, { capabilities: { tools: {} } });
 

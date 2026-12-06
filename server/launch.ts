@@ -17,7 +17,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const KEY_NAMES = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY"];
 
-const SECRET_NAME = /(KEY|TOKEN|SECRET|PASSWORD|PASSWD|PAT|CREDENTIALS?|COOKIE)$/;
+const SECRET_WORD = "(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PAT|CREDENTIALS?|COOKIE)";
+// A name ending in a secret word (GITHUBTOKEN), or holding one as a whole underscore-separated part anywhere
+// (OPENAI_API_KEY_BACKUP, TOKEN_1). TOKENIZERS_PARALLELISM and PATHEXT are not secrets.
+const SECRET_NAME = new RegExp(`${SECRET_WORD}$|(?:^|_)${SECRET_WORD}(?:_|$)`);
 const NOT_SECRET = /MAX_TOKENS$/;
 
 export function isSecretName(name: string): boolean {

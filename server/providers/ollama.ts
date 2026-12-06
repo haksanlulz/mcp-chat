@@ -112,6 +112,7 @@ export class OllamaModel implements Model {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
         signal: requestSignal,
+        redirect: "error", // the address was checked at startup; a redirect would go to a host nobody checked
       });
       return { status: res.status, body: res, timer, started, requestSignal };
     } catch (err) {

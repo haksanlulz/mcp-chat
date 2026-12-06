@@ -70,6 +70,7 @@ export class AnthropicModel implements Model {
         },
         body: JSON.stringify(body),
         signal: requestSignal,
+        redirect: "error", // a redirect would carry the key to a host nobody checked
       });
     } catch (err) {
       clearTimeout(timer);

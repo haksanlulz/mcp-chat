@@ -28,11 +28,18 @@ export function checkProviderUrl(raw: string, variable: string, extraHosts = pro
   if (u.username || u.password) throw new StartupError(`${variable} carries a user or password inside the address: remove it and pass the key in its own variable`);
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new StartupError(`${variable} uses ${u.protocol}: only https, or http to this machine or the tailnet`);
   const host = u.hostname.toLowerCase();
-  if (isLocal(host)) return raw.replace(/\/+$/, "");
+  if (isLocal(host)) return baseOnly(u, raw, variable);
   if (u.protocol === "http:") throw new StartupError(`${variable} sends to ${host} over plain http, which would carry the key in clear: use https`);
   const allowed = new Set<string>([...KNOWN_PROVIDER_HOSTS, ...extraHosts.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)]);
   if (!allowed.has(host)) {
     throw new StartupError(`${variable} points at ${host}, which is not a known provider: if you trust it, add it to MCP_CHAT_PROVIDER_HOSTS (comma-separated host names) and start again`);
   }
+  return baseOnly(u, raw, variable);
+}
+
+// The endpoint path is appended to the address, so a query or fragment would land in the wrong place (and a
+// query would be printed in the model label).
+function baseOnly(u: URL, raw: string, variable: string): string {
+  if (u.search || u.hash || /[?#]/.test(raw)) throw new StartupError(`${variable} carries a query string or fragment: give the base address only, such as http://127.0.0.1:8080/v1`);
   return raw.replace(/\/+$/, "");
 }

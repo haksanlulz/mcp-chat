@@ -231,8 +231,11 @@ describe("runAgent", () => {
     const model = scripted([[{ type: "tool_call", call }, { type: "end" }], [{ type: "end" }]]);
     const { events, emit } = collect();
     await runAgent({ model, tools: [LOOKUP], messages: [{ role: "user", content: "x" }], emit, callTool: async () => ({ content: "HPD upstream 503", isError: true }) });
-    expect(events.filter((e) => e.type === "error").map((e) => (e as { message: string }).message)).toEqual(["HPD upstream 503"]);
+    // the tool's error, then the model's empty final turn, which is an error too, never an answer
+    expect(events.filter((e) => e.type === "error").map((e) => (e as { message: string }).message))
+      .toEqual(["HPD upstream 503", "the model ended its turn with no answer text and no tool call"]);
     expect(events.filter((e) => e.type === "token")).toHaveLength(0);
+    expect(events.at(-1)).toMatchObject({ type: "done", stoppedBy: "error" });
   });
 
   it("RED LEG: a thrown tool becomes an isError result, not a crash", async () => {

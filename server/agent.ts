@@ -170,7 +170,8 @@ const validators = new WeakMap<JsonSchema, import("ajv").ValidateFunction>();
 function rejectExternalRefs(value: unknown): void {
   if (!value || typeof value !== "object") return;
   for (const [key, child] of Object.entries(value)) {
-    if (["const", "enum", "default", "examples"].includes(key)) continue;
+    // data, and vendor x- annotations, which the validator ignores (README rule 1): never schemas
+    if (["const", "enum", "default", "examples"].includes(key) || key.startsWith("x-")) continue;
     if (key === "$async" && child === true) throw new Error("async schemas are not supported");
     if ((key === "$ref" || key === "$dynamicRef") && typeof child === "string" && !child.startsWith("#")) {
       throw new Error("external schema references are not supported");
@@ -212,9 +213,17 @@ function nearestArg(key: string, accepted: string[]): string | null {
   return bestDistance <= Math.max(1, Math.floor(key.length / 3)) ? best : null;
 }
 
+/** Throws unless `value` is a usable iteration cap: a whole number from 1 up. */
+export function checkMaxIterations(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 1) {
+    throw new RangeError(`maxIterations must be a whole number from 1 up, got ${JSON.stringify(value) ?? String(value)}`);
+  }
+  return value;
+}
+
 export async function runAgent(opts: RunOptions): Promise<AgentEvent[]> {
   const { model, tools, callTool, emit } = opts;
-  const maxIterations = opts.maxIterations ?? 8;
+  const maxIterations = checkMaxIterations(opts.maxIterations ?? 8);
   const messages: Message[] = [...opts.messages];
   const log: AgentEvent[] = [];
   const out = (e: AgentEvent) => {
@@ -272,6 +281,12 @@ export async function runAgent(opts: RunOptions): Promise<AgentEvent[]> {
     if (state !== undefined) providerStates.set(assistant, state);
     messages.push(assistant);
     if (!calls.length) {
+      // a turn with no text and no call answered nothing; reporting it as an answer would hide that
+      if (!text.trim()) {
+        out({ type: "error", message: "the model ended its turn with no answer text and no tool call" });
+        out({ type: "done", iterations: iteration, stoppedBy: "error" });
+        return log;
+      }
       out({ type: "done", iterations: iteration, stoppedBy: "answer" });
       return log;
     }

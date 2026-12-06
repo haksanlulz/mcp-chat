@@ -59,7 +59,9 @@ export class OpenAIModel implements Model {
     const started = Date.now();
     let res: Response;
     try {
-      res = await fetch(`${this.base}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body), signal: requestSignal });
+      // redirect: "error": the address was checked at startup (server/egress.ts); a redirect would carry the
+      // conversation and the key to a host nobody checked.
+      res = await fetch(`${this.base}/chat/completions`, { method: "POST", headers, body: JSON.stringify(body), signal: requestSignal, redirect: "error" });
     } catch (err) {
       clearTimeout(timer);
       throw new Error(`OpenAI-compatible endpoint unreachable at ${this.base}: ${err instanceof Error ? err.message : String(err)}`);

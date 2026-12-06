@@ -8,7 +8,7 @@
  * Off by default. Enable with MCP_CHAT_TRACE=1 (or a directory path).
  * Trace frames contain unredacted conversation and tool results.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { AgentEvent } from "./agent.js";
 
@@ -46,7 +46,7 @@ export class TraceStore {
       .reverse()
       .slice(0, limit)
       .map((f) => {
-        const first = readFileSync(join(this.dir!, f), "utf-8").split("\n", 1)[0] ?? "";
+        const first = firstLine(join(this.dir!, f));
         try { const { type: _t, ...meta } = JSON.parse(first); return meta as TraceMeta; }
         catch { return { id: f.replace(/\.jsonl$/, ""), startedAt: "", model: "", messages: 0, question: "(unreadable)" }; }
       });
@@ -58,5 +58,26 @@ export class TraceStore {
     const path = join(this.dir, `${id}.jsonl`);
     if (!existsSync(path) || !statSync(path).isFile()) return null;
     return readFileSync(path, "utf-8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+  }
+}
+
+/** The meta line of a trace, read in chunks up to its first newline: listing never loads a whole trace. */
+function firstLine(path: string, limit = 64 * 1024): string {
+  const fd = openSync(path, "r");
+  try {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    while (total < limit) {
+      const buf = Buffer.alloc(4096);
+      const n = readSync(fd, buf, 0, buf.length, total);
+      if (n === 0) break;
+      const nl = buf.subarray(0, n).indexOf(10);
+      if (nl >= 0) { chunks.push(buf.subarray(0, nl)); break; }
+      chunks.push(buf.subarray(0, n));
+      total += n;
+    }
+    return Buffer.concat(chunks).toString("utf-8");
+  } finally {
+    closeSync(fd);
   }
 }

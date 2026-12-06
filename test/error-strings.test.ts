@@ -23,7 +23,8 @@ function protocolState(node: ts.Node, value: string): boolean {
   while (ts.isConditionalExpression(current.parent)) current = current.parent;
   const parent = current.parent;
   if (ts.isLiteralTypeNode(parent)) return true;
-  if (ts.isPropertyAssignment(parent) && /^(type|status|state|stoppedBy|event)$/.test(parent.name.getText())) return true;
+  // `redirect: "error"` is fetch's redirect mode, not a message
+  if (ts.isPropertyAssignment(parent) && /^(type|status|state|stoppedBy|event|redirect)$/.test(parent.name.getText())) return true;
   if (ts.isBinaryExpression(parent)) {
     const op = parent.operatorToken.kind;
     if ([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken].includes(op)) return true;
