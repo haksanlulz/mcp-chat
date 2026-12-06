@@ -2,7 +2,8 @@
 // words when it sent any, and what to do next. Never a key, a local path or a stack frame: those can
 // arrive inside an upstream error (a provider echoing part of a key, a spawn error naming a path).
 
-const KEY = /\b(?:sk|pk|rk)-[A-Za-z0-9_-]{6,}|\bBearer\s+\S+|\b(?:api[_-]?key|token|secret|password)\s*[=:]\s*\S+/gi;
+// The field form also takes a JSON-quoted name and value ("api_key": "...") as upstream error bodies carry them.
+const KEY = /\b(?:sk|pk|rk)-[A-Za-z0-9_-]{6,}|\bBearer\s+\S+|\b(?:api[_-]?key|token|secret|password)["']?\s*[=:]\s*(?:"[^"]*"|'[^']*'|\S+)/gi;
 const WIN_PATH = /\b[A-Za-z]:[\\/][^\s"'`)]*/g;
 const POSIX_PATH = /(?<![\w.:/])\/(?:home|Users|usr|etc|var|tmp|srv|opt|private|root|mnt|Volumes)\/[^\s"'`)]*/g;
 const STACK_LINE = /^\s*at\s/;

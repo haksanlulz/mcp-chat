@@ -15,10 +15,10 @@ export type OllamaOptions = {
   timeoutMs?: number; // per-turn wall clock; default 120 s
   system?: string;
   /**
-   * Ask for the model's reasoning (`think: true`). Only some models have it;
-   * Ollama answers `"<model>" does not support thinking` with a 400 for the
-   * rest, so the first turn probes and the answer is remembered — one retry,
-   * never a retry per turn.
+   * Ask for the model's reasoning (`think: true`), or ask for none (`think: false`; an omitted field would
+   * leave a thinking model on its default, which may be to think). Ollama answers `"<model>" does not
+   * support thinking` with a 400 for a model without the control, so the first turn probes and the answer
+   * is remembered: the request goes again once without the field, never a retry per turn.
    */
   think?: boolean;
 };
@@ -30,29 +30,29 @@ type OllamaMsg =
 
 export class OllamaModel implements Model {
   private readonly base: string;
-  /** null = not probed yet; set after the first turn when `think` was requested. */
+  /** Whether the model takes the `think` field. null = not probed yet; set after the first turn. */
   thinkingSupported: boolean | null = null;
   constructor(private readonly opts: OllamaOptions) {
     this.base = (opts.baseUrl ?? "http://127.0.0.1:11434").replace(/\/+$/, "");
-    if (!opts.think) this.thinkingSupported = false;
   }
 
   async *turn(messages: Message[], tools: ToolSpec[], signal?: AbortSignal): AsyncIterable<ModelEvent> {
     signal?.throwIfAborted();
-    const wantThink = this.opts.think === true && this.thinkingSupported !== false;
-    let res = await this.request(messages, tools, wantThink, signal);
-    if (wantThink && res.status === 400 && this.thinkingSupported === null) {
+    // the field sent: true or false while the model takes it, omitted once it has refused it
+    const think = this.thinkingSupported === false ? undefined : this.opts.think === true;
+    let res = await this.request(messages, tools, think, signal);
+    if (think !== undefined && res.status === 400 && this.thinkingSupported === null) {
       // the probe: a model without thinking says so; remember and go again without it
       let text: string;
       try { text = await res.body.text(); }
       finally { clearTimeout(res.timer); }
       if (/does not support thinking/i.test(text)) {
         this.thinkingSupported = false;
-        res = await this.request(messages, tools, false, signal);
+        res = await this.request(messages, tools, undefined, signal);
       } else {
         throw new Error(`Ollama /api/chat returned HTTP 400${text ? `: ${text.slice(0, 200)}` : ""}`);
       }
-    } else if (wantThink && res.status === 200) {
+    } else if (think !== undefined && res.status === 200) {
       this.thinkingSupported = true;
     }
     const { body, timer, started, requestSignal } = res;
@@ -71,6 +71,8 @@ export class OllamaModel implements Model {
         if (msg?.content) yield { type: "token", text: msg.content };
         for (const tc of msg?.tool_calls ?? []) {
           n++;
+          // `?? {}` on purpose: Ollama's Go server encodes a call with no arguments as null (a nil map), and {}
+          // is still checked against the tool's required keys.
           yield { type: "tool_call", call: { id: `ollama-${Date.now()}-${n}`, name: tc.function.name, args: tc.function.arguments ?? {} } };
         }
         if (frame.error) throw new Error(`Ollama: ${String(frame.error)}`);
@@ -93,12 +95,12 @@ export class OllamaModel implements Model {
     yield { type: "end" };
   }
 
-  private async request(messages: Message[], tools: ToolSpec[], think: boolean, signal?: AbortSignal): Promise<{ status: number; body: Response; timer: ReturnType<typeof setTimeout>; started: number; requestSignal: AbortSignal }> {
+  private async request(messages: Message[], tools: ToolSpec[], think: boolean | undefined, signal?: AbortSignal): Promise<{ status: number; body: Response; timer: ReturnType<typeof setTimeout>; started: number; requestSignal: AbortSignal }> {
     signal?.throwIfAborted();
     const body = {
       model: this.opts.model,
       stream: true,
-      ...(think ? { think: true } : {}),
+      ...(think !== undefined ? { think } : {}),
       messages: [...(this.opts.system ? [{ role: "system", content: this.opts.system }] : []), ...messages.map(toOllama)],
       tools: tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.inputSchema } })),
     };
@@ -112,6 +114,7 @@ export class OllamaModel implements Model {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
         signal: requestSignal,
+        redirect: "error", // the address was checked at startup; a redirect would go to a host nobody checked
       });
       return { status: res.status, body: res, timer, started, requestSignal };
     } catch (err) {

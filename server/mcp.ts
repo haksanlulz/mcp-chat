@@ -11,6 +11,7 @@
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolCall, ToolResult, ToolSpec } from "./agent.js";
 import { logSecurity, type SecurityEvent } from "./log.js";
 
@@ -45,7 +46,7 @@ export function split(qualified: string): { server: string; tool: string } | nul
   return { server: qualified.slice(0, i), tool: qualified.slice(i + SEP.length) };
 }
 
-type Live = { config: ServerConfig; client: Client; tools: ToolSpec[]; readOnlyTools: Set<string> };
+type Live = { config: ServerConfig; client: Client; tools: ToolSpec[]; readOnlyTools: Set<string>; stale?: boolean };
 
 export class McpManager {
   private live = new Map<string, Live>();
@@ -60,12 +61,18 @@ export class McpManager {
   /** Start every server; never throws for one bad server. */
   async start(configs: ServerConfig[], opts: { timeoutMs?: number } = {}): Promise<ServerStatus[]> {
     const timeoutMs = opts.timeoutMs ?? 20_000;
-    await Promise.all(configs.map(async (config) => {
+    const nameOf = (c: unknown) => (c && typeof c === "object" ? (c as { name?: unknown }).name : undefined);
+    await Promise.all(configs.map(async (config, i) => {
+      // A malformed entry is one failed server, never a failed start (the config is only checked to be an array).
+      if (!config || typeof config !== "object" || typeof config.name !== "string" || typeof config.command !== "string") {
+        this.failed.set(`servers[${i}]`, `servers[${i}] must be an object with a string "name" and "command"`);
+        return;
+      }
       if (!/^[a-z0-9_-]+$/i.test(config.name) || config.name.includes(SEP) || config.name.endsWith("_")) {
         this.failed.set(config.name, `server name "${config.name}" must be [a-z0-9_-] without a trailing underscore or __`);
         return;
       }
-      if (configs.filter(c => c.name === config.name).length > 1) {
+      if (configs.filter(c => nameOf(c) === config.name).length > 1) {
         this.failed.set(config.name, `Duplicate server name: ${config.name}`);
         return;
       }
@@ -99,6 +106,19 @@ export class McpManager {
           if (cursor) cursors.add(cursor);
         } while (cursor);
         this.live.set(config.name, { config, client, tools, readOnlyTools });
+        // A server that exits later is reported as failed and its tools are withdrawn. stop() removes its
+        // entries before closing them, so a deliberate stop is not reported.
+        // The tools and read-only approvals were read once, at start. A server that says its list changed may
+        // have changed a schema or withdrawn readOnlyHint, so its calls are refused until the runtime restarts.
+        client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+          const l = this.live.get(config.name);
+          if (l?.client === client) l.stale = true;
+        });
+        client.onclose = () => {
+          if (this.live.get(config.name)?.client !== client) return;
+          this.live.delete(config.name);
+          this.failed.set(config.name, "the server exited after it started");
+        };
       } catch (err) {
         await client.close().catch(() => undefined);
         this.failed.set(config.name, err instanceof Error ? err.message : String(err));
@@ -123,6 +143,13 @@ export class McpManager {
     const parts = split(call.name);
     const l = parts ? this.live.get(parts.server) : undefined;
     if (!parts || !l) return { content: `no running server for tool "${call.name}"`, isError: true };
+    if (l.stale) {
+      return {
+        content: `${call.name} was not run: the tool list of "${parts.server}" changed after this app read it, so its tools and their ` +
+          "read-only status are no longer known. The person who runs this app can restart it to read the new list.",
+        isError: true,
+      };
+    }
     // Nothing here asks the person first, so only reading is allowed: a tool that declares itself read-only, or a
     // server the config vouches for. Anything else is refused before the server sees it.
     if (l.config.readOnly !== true && !l.readOnlyTools.has(parts.tool)) {
@@ -134,16 +161,36 @@ export class McpManager {
       };
     }
     const res = await l.client.callTool({ name: parts.tool, arguments: call.args }, undefined, signal ? { signal } : undefined);
-    const content = (res.content as Array<{ type: string; text?: string }> | undefined ?? [])
-      .map((c) => (c.type === "text" && typeof c.text === "string" ? c.text : `[${c.type}]`))
-      .join("\n");
-    return { content, isError: res.isError === true };
+    return { content: toolResultText(res), isError: res.isError === true };
   }
 
   async stop(): Promise<void> {
-    await Promise.all([...this.live.values()].map((l) => l.client.close().catch(() => undefined)));
+    const clients = [...this.live.values()].map((l) => l.client);
     this.live.clear();
+    await Promise.all(clients.map((c) => c.close().catch(() => undefined)));
   }
+}
+
+type ResultBlock = { type: string; text?: unknown; uri?: unknown; resource?: { uri?: unknown; text?: unknown } };
+
+/**
+ * A tool result as the text the model reads. Text blocks and embedded text resources are kept; a resource link
+ * keeps its URI; other media are named. A result that carries only `structuredContent` is sent as its JSON; when
+ * text is present too, the text stands (the MCP spec has servers repeat structured content as text).
+ */
+export function toolResultText(result: object): string {
+  const res = result as { content?: unknown; structuredContent?: unknown };
+  const blocks = Array.isArray(res.content) ? (res.content as ResultBlock[]) : [];
+  let readable = false;
+  const parts = blocks.map((c) => {
+    if (c.type === "text" && typeof c.text === "string") { readable = true; return c.text; }
+    if (c.type === "resource" && typeof c.resource?.text === "string") { readable = true; return c.resource.text; }
+    if (c.type === "resource" && typeof c.resource?.uri === "string") return `[resource ${c.resource.uri}]`;
+    if (c.type === "resource_link" && typeof c.uri === "string") return `[resource_link ${c.uri}]`;
+    return `[${c.type}]`;
+  });
+  if (!readable && res.structuredContent !== undefined) parts.push(JSON.stringify(res.structuredContent));
+  return parts.join("\n");
 }
 
 /** The child gets PATH and the platform basics, not every secret in this shell. */

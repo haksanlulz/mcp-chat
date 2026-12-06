@@ -24,9 +24,10 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFileSync } from "node:fs";
+import { once } from "node:events";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runAgent, type AgentEvent, type Model } from "./agent.js";
+import { checkMaxIterations, runAgent, type AgentEvent, type Model } from "./agent.js";
 import { BadRequest, parseChatBody, shownError } from "./api.js";
 import { McpManager, type ServerConfig } from "./mcp.js";
 import { TraceStore } from "./trace.js";
@@ -48,6 +49,10 @@ function loadConfig(): Config {
   try { cfg = JSON.parse(raw) as Config; }
   catch { throw new StartupError("the config file is not valid JSON (MCP_CHAT_CONFIG, default mcp-chat.config.json)"); }
   if (!Array.isArray(cfg.servers)) throw new StartupError('the config file\'s "servers" must be an array');
+  if (cfg.maxIterations !== undefined) {
+    try { checkMaxIterations(cfg.maxIterations); }
+    catch { throw new StartupError('the config file\'s "maxIterations" must be a whole number from 1 up (default 8)'); }
+  }
   return cfg;
 }
 
@@ -138,15 +143,26 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 
 async function main(): Promise<void> {
   const cfg = loadConfig();
+  // Everything that can refuse the settings runs before any MCP server is spawned, so a bad setting never
+  // leaves a server behind.
+  const { model, label } = pickModel(cfg);
+  const traces = new TraceStore(process.env.MCP_CHAT_TRACE);
   const mcp = new McpManager();
+  try {
+    await serve(cfg, mcp, model, label, traces);
+  } catch (err) {
+    await mcp.stop();
+    throw err;
+  }
+}
+
+async function serve(cfg: Config, mcp: McpManager, model: Model, label: string, traces: TraceStore): Promise<void> {
   const status = await mcp.start(cfg.servers);
   for (const s of status) console.error(statusLine(s));
-  const { model, label } = pickModel(cfg);
   console.error(`[mcp-chat] model: ${label}`);
   if ((process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY) && process.env.MCP_CHAT_KEY_SOURCE !== "store") {
     console.error("[mcp-chat] the model key came from this shell's environment; npm start reads it from a secret store (README § Keys)");
   }
-  const traces = new TraceStore(process.env.MCP_CHAT_TRACE);
   console.error(`[mcp-chat] traces: ${traces.dir ?? "off (MCP_CHAT_TRACE=1 to enable)"}`);
 
   const port = Number(process.env.MCP_CHAT_PORT ?? 8731);
@@ -231,13 +247,22 @@ async function main(): Promise<void> {
       }
     }
   });
-  server.listen(port, "127.0.0.1", () => {
-    const address = server.address();
-    if (address && typeof address !== "string") {
-      console.error(`[mcp-chat] http://127.0.0.1:${address.port}`);
-      console.error(`[mcp-chat] open http://${OWN_HOST}:${address.port}/ in a browser: a site of its own, apart from other local tools`);
+  // A bind failure (a port in use) is a startup error with its fix, and main() stops the MCP servers.
+  // (events.once rejects when the server emits its error event before listening)
+  server.listen(port, "127.0.0.1");
+  try { await once(server, "listening"); }
+  catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "EADDRINUSE" || code === "EACCES") {
+      throw new StartupError(`port ${port} on 127.0.0.1 is not available: stop what holds it, or set MCP_CHAT_PORT to a free port`);
     }
-  });
+    throw err;
+  }
+  const address = server.address();
+  if (address && typeof address !== "string") {
+    console.error(`[mcp-chat] http://127.0.0.1:${address.port}`);
+    console.error(`[mcp-chat] open http://${OWN_HOST}:${address.port}/ in a browser: a site of its own, apart from other local tools`);
+  }
 
   const stop = async () => { await mcp.stop(); server.close(); process.exit(0); };
   process.on("SIGINT", stop);

@@ -11,6 +11,7 @@
 import { useCallback, useRef, useState } from "react";
 import { readSse } from "../../server/providers/stream.js";
 import { httpFailure, streamFailure } from "./errorText";
+import { MAX_CONTENT, MAX_MESSAGES } from "../../server/api.js";
 
 export type ToolCallView = {
   id: string;
@@ -41,13 +42,50 @@ export type Turn =
 
 type WireMessage = { role: "user" | "assistant"; content: string };
 
-function toWire(turns: Turn[]): WireMessage[] {
+export function toWire(turns: Turn[]): WireMessage[] {
   // The runtime keeps tool messages inside a single request; across requests
   // we send the human-readable transcript only. Good enough for a chat; a
   // later version can round-trip tool history.
-  return turns.map((t) => t.role === "user"
-    ? { role: "user", content: t.text }
-    : { role: "assistant", content: t.parts.filter((p) => p.kind === "text").map((p) => (p as { text: string }).text).join("") });
+  // An exchange that did not end in an answer is left out: its question went back to the composer to be sent
+  // again, and a refused one (too long, say) would otherwise be refused again on every later request.
+  const out: WireMessage[] = [];
+  for (let i = 0; i < turns.length; i++) {
+    const t = turns[i]!;
+    const next = turns[i + 1];
+    if (t.role === "user") {
+      if (next?.role === "assistant" && next.stoppedBy !== "answer") { i++; continue; }
+      out.push({ role: "user", content: t.text });
+    } else if (t.stoppedBy === "answer") {
+      out.push({ role: "assistant", content: t.parts.filter((p) => p.kind === "text").map((p) => (p as { text: string }).text).join("") });
+    }
+  }
+  return out;
+}
+
+/** Why the runtime would refuse this history (POST /api/chat limits), with the fix; null when it fits. */
+export function chatTooLong(wire: Array<{ role: string; content: string }>): string | null {
+  if (wire.length > MAX_MESSAGES || wire.some((m) => m.content.length > MAX_CONTENT)) {
+    return `This chat is longer than the runtime accepts (${MAX_MESSAGES} messages, ${MAX_CONTENT.toLocaleString("en-US")} characters each). ` +
+      "Start a new chat, then send your message again.";
+  }
+  return null;
+}
+
+/**
+ * The transcript with an unfinished last turn marked as stopped, for keeping after its request is abandoned
+ * ("new chat" Undo): an abandoned request never sends its terminal frames, so its turn would stay pending.
+ */
+export function settleUnfinished(turns: Turn[]): Turn[] {
+  const last = turns[turns.length - 1];
+  if (!last || last.role !== "assistant" || last.stoppedBy) return turns;
+  const settled: Turn = {
+    ...last,
+    stoppedBy: "error",
+    errors: [...last.errors, "The chat request was stopped. Send your message again when you are ready."],
+    parts: last.parts.map((p) => p.kind === "tool" && p.call.status === "running"
+      ? { kind: "tool", call: { ...p.call, status: "error", result: "request ended before the tool returned" } } : p),
+  };
+  return [...turns.slice(0, -1), settled];
 }
 
 export function useChat() {
@@ -73,6 +111,13 @@ export function useChat() {
     let answered = false;
     const userTurn: Turn = { role: "user", text };
     const history = [...turns, userTurn];
+    const wire = toWire(history);
+    const tooLong = chatTooLong(wire);
+    if (tooLong) {
+      // the runtime would refuse it; say so here, and the question goes back to the composer
+      setTurns([...history, { role: "assistant", parts: [], errors: [tooLong], turns: [], stoppedBy: "error" }]);
+      return false;
+    }
     setTurns([...history, { role: "assistant", parts: [], errors: [], turns: [] }]);
     setBusy(true);
     const ctrl = new AbortController();
@@ -90,7 +135,7 @@ export function useChat() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: toWire(history) }),
+        body: JSON.stringify({ messages: wire }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {

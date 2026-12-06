@@ -10,7 +10,9 @@ import type { ToolCallView } from "./useChat";
 export function ToolCallCard({ call }: { call: ToolCallView }) {
   const [open, setOpen] = useState(false);
   const scope = recordScope(call.result);
-  const [server, tool] = call.name.includes("__") ? call.name.split("__", 2) : ["", call.name];
+  // split at the first separator only: a tool's own name may contain "__"
+  const sep = call.name.indexOf("__");
+  const [server, tool] = sep >= 0 ? [call.name.slice(0, sep), call.name.slice(sep + 2)] : ["", call.name];
   return (
     <div className={`tool tool--${call.status}`}>
       <button className="tool__head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>

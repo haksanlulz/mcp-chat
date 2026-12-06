@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Markdown } from "./markdown";
 import { ToolCallCard } from "./ToolCallCard";
-import { useChat, type Turn, type TurnInfo } from "./useChat";
+import { settleUnfinished, useChat, type Turn, type TurnInfo } from "./useChat";
 import { safeDetail } from "./errorText";
+import { providerToolName } from "../../server/providers/toolNames.js";
 
 type Health = { ok: boolean; model: string; servers: Array<{ name: string; state: "up" | "failed"; tools: number; error?: string }>; traces?: boolean };
 
@@ -11,6 +12,12 @@ const DEBUG_KEY = "mcp-chat.debug";
 // when the tab closes (GAUNTLET §8: conversation). It is removed once a turn sent from it has been answered.
 const DRAFT_KEY = "mcp-chat.draft";
 const storeDraft = (text: string) => { try { if (text) sessionStorage.setItem(DRAFT_KEY, text); else sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked: the draft is a convenience */ } };
+
+/** Enter sends, Shift+Enter is a new line, and an Enter that confirms an input method's composition does neither. */
+export function submitsOnEnter(e: { key: string; shiftKey: boolean; keyCode?: number; nativeEvent: { isComposing?: boolean } }): boolean {
+  if (e.nativeEvent.isComposing || e.keyCode === 229) return false;
+  return e.key === "Enter" && !e.shiftKey;
+}
 
 export function App() {
   const { turns, busy, send, stop, reset, restore } = useChat();
@@ -44,7 +51,7 @@ export function App() {
       else setDraftState((d) => { if (d) return d; storeDraft(text); return text; });
     });
   };
-  const onReset = () => { if (turns.length) setCleared(turns); reset(); };
+  const onReset = () => { if (turns.length) setCleared(settleUnfinished(turns)); reset(); };
 
   return (
     <div className="app">
@@ -77,7 +84,7 @@ export function App() {
         <textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onSubmit(e); } }}
+          onKeyDown={(e) => { if (submitsOnEnter(e)) { e.preventDefault(); onSubmit(e); } }}
           placeholder={health?.servers.some((s) => s.state === "up") ? "Ask about a building, a case, a rent figure…" : "No MCP servers are up; check the runtime log."}
           rows={2}
           disabled={busy}
@@ -141,11 +148,12 @@ function TurnStrip({ info }: { info: TurnInfo }) {
         {info.messages.map((m, i) => (
           <div key={i} className={`msg msg--${m.role}`}>
             <span className="msg__role">{m.role}{m.name ? ` › ${m.name}` : ""}{m.isError ? " (error)" : ""}</span>
-            <pre className="msg__body">{m.content || (m.toolCalls ? JSON.stringify(m.toolCalls, null, 2) : "(empty)")}</pre>
+            <pre className="msg__body">{[m.content, m.toolCalls ? JSON.stringify(m.toolCalls, null, 2) : ""].filter(Boolean).join("\n\n") || "(empty)"}</pre>
           </div>
         ))}
         <div className="turnstrip__label">tools offered</div>
-        <pre className="msg__body">{info.tools.join("\n")}</pre>
+        {/* a name OpenAI and Anthropic cannot take is sent to them under an alias (server/providers/toolNames.ts) */}
+        <pre className="msg__body">{info.tools.map((n) => (providerToolName(n) === n ? n : `${n} (sent to hosted providers as ${providerToolName(n)})`)).join("\n")}</pre>
       </div>
     </details>
   );

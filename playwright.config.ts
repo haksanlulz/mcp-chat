@@ -16,7 +16,10 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { MCP_CHAT_CONFIG: "test/fixtures/e2e.config.json", MCP_CHAT_PORT: String(port), OLLAMA_BASE_URL: "http://127.0.0.1:9", MCP_CHAT_TRACE: "0" },
+    // Playwright merges this over the shell's environment: the hosted-provider variables are emptied so the runtime
+    // always picks the unreachable Ollama address and a test can never reach (or pay) a real provider.
+    env: { MCP_CHAT_CONFIG: "test/fixtures/e2e.config.json", MCP_CHAT_PORT: String(port), OLLAMA_BASE_URL: "http://127.0.0.1:9", MCP_CHAT_TRACE: "0",
+      OPENAI_BASE_URL: "", OPENAI_API_KEY: "", ANTHROPIC_API_KEY: "" },
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

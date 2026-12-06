@@ -8,8 +8,8 @@ import type { Message } from "./agent.js";
 
 export type ChatMessage = Extract<Message, { role: "user" | "assistant" }>;
 
-const MAX_MESSAGES = 200;
-const MAX_CONTENT = 32_000;
+export const MAX_MESSAGES = 200;
+export const MAX_CONTENT = 32_000;
 
 export type Parsed = { ok: true; messages: ChatMessage[] } | { ok: false; error: string };
 

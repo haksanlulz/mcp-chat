@@ -53,7 +53,7 @@ Anthropic extended-thinking tool continuations must replay signed and redacted b
 | MCP manager (`server/mcp.ts`) | `npm test` (real stdio fixture) + `npm run smoke` (real runtime, every route, stopped by PID) |
 | provider wire changes | `npm test` (stubbed-fetch wire tests) + one live turn (`POST /api/chat`) against the real provider, frames read |
 | `/api/*` shape | `npm test` (`test/api.test.ts`) + `npm run smoke` |
-| CI matrix | Node 22.12 and 24 (`.github/workflows/ci.yml`: typecheck · test · build · smoke) |
+| CI matrix | Node 22.13 and 24 (`.github/workflows/ci.yml`: typecheck · test · build · smoke) |
 | web | `npm test` (the web RED LEGs) + `node tools/screenshot.mjs` against the live runtime; open it and click one failed tool card; with debug on, open a thinking block and a turn strip |
 | debug surface | `npm test` (agent/providers/web debug tests) + `npm run smoke` (trace routes) + one live turn on a thinking model with `MCP_CHAT_THINK=1 MCP_CHAT_TRACE=1`, frames read: `thinking` present, `turn` per iteration, trace file on disk |
 | docs only | none |
