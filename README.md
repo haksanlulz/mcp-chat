@@ -112,7 +112,8 @@ npm run test:browser   # the built page in Chromium, Firefox and WebKit: axe WCA
 | `test/web.test.tsx` | error card, cap note, no result-as-text, SSE reassembly, bold; debug view: thinking block, turn strips, prompt disclosure | `react-dom/server`, no browser |
 | `test/markdown.test.tsx` | the markdown subset: headings, nested lists, bold/italic nesting, code, links + bare-URL autolink, no HTML path, `javascript:` refused | `react-dom/server`, no browser |
 | `test/eval-score.test.ts` | the evaluation scorer's rules: required tool and arguments, the answer stating a value from the run's own tool result, void and incomplete traces | pure |
-| `test/eval-run.test.ts` | `eval/run.ts` then `eval/score.ts`: one trace per task, exit 0 on a right answer, 1 on a wrong or void one, 2 on a missing trace | both scripts as processes, the **real runtime**, the fixture MCP server, a loopback stand-in model |
+| `test/eval-blind-audit.test.ts` | the scorer and task set against traces they misjudged: void only for an upstream failure, malformed traces, the task-file check, numbers by value, the call that supplies a value | pure |
+| `test/eval-run.test.ts` | `eval/run.ts` then `eval/score.ts`: one trace per task, exit 0 on a right answer, 1 on a wrong or void one, 2 on a missing trace or an unusable argument; a manifest kept per task; a bounded health check | both scripts as processes, the **real runtime**, the fixture MCP server, a loopback stand-in model |
 
 Every RED LEG test was shown to fail when its rule was removed before it was trusted (mutation-probed 2026-09-15, 09-18, 09-19, 09-20 ×2). CI targets Node 22.13 and 24.
 

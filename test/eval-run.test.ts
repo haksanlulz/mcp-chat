@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -21,6 +21,8 @@ let provider: Server;
 let providerUrl = "";
 /** What the stand-in model says after it has the tool result. */
 let finalAnswer = "";
+/** A path the stand-in model makes a directory at when it is asked anything. */
+let blockOnRequest = "";
 
 function run(script: string, args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
   const env: Record<string, string | undefined> = { ...process.env, OLLAMA_BASE_URL: providerUrl };
@@ -40,6 +42,7 @@ beforeAll(async () => {
     answer: { fromResult: [{ tool: "fx__echo", path: "echoed" }] },
   }] }));
   provider = createServer(async (req, res) => {
+    if (blockOnRequest && !existsSync(blockOnRequest)) mkdirSync(blockOnRequest, { recursive: true });
     let text = "";
     for await (const chunk of req) text += chunk;
     const { messages } = JSON.parse(text) as { messages: Array<{ role: string }> };
@@ -105,6 +108,61 @@ describe("eval/run.ts and eval/score.ts as processes", () => {
     expect((await run("score.ts", [out, "--tasks", tasks])).code).toBe(2);
     expect((await run("score.ts", [join(dir, "no-such-run"), "--tasks", tasks])).code).toBe(2);
   }, 60_000);
+
+  it("RED LEG: unusable arguments exit 2 before anything runs: a missing or empty task file, a fractional timeout, a used directory", async () => {
+    const missing = await run("run.ts", ["--config", config, "--tasks", join(dir, "no-such-tasks.json"), "--out", join(dir, "a1")]);
+    expect(missing.code, missing.stderr).toBe(2);
+    const empty = join(dir, "empty-tasks.json");
+    writeFileSync(empty, JSON.stringify({ tasks: [] }));
+    expect((await run("run.ts", ["--config", config, "--tasks", empty, "--out", join(dir, "a2")])).code).toBe(2);
+    expect(existsSync(join(dir, "a2", "run.json"))).toBe(false);
+    expect((await run("run.ts", ["--config", config, "--tasks", tasks, "--only", ",", "--out", join(dir, "a3")])).code).toBe(2);
+    expect((await run("run.ts", ["--config", config, "--tasks", tasks, "--timeout-ms", "0.5", "--out", join(dir, "a4")])).code).toBe(2);
+    const used = join(dir, "a5");
+    mkdirSync(used);
+    writeFileSync(join(used, "notes.txt"), "x");
+    const refused = await run("run.ts", ["--config", config, "--tasks", tasks, "--out", used]);
+    expect(refused.code).toBe(2);
+    expect(refused.stderr).toContain("not empty");
+
+    const scoreDir = join(dir, "a6");
+    mkdirSync(scoreDir);
+    writeFileSync(join(scoreDir, "run.json"), JSON.stringify({ label: "x", model: "m", startedAt: "", tasks: {} }));
+    expect((await run("score.ts", [scoreDir, "--tasks", empty])).code, "an empty task set is not a green run").toBe(2);
+  }, 60_000);
+
+  it("RED LEG: a task that breaks partway keeps the manifest of the tasks before it", async () => {
+    finalAnswer = "The fixture returned ping.";
+    const out = join(dir, "partial");
+    const two = join(dir, "two-tasks.json");
+    const task = (JSON.parse(readFileSync(tasks, "utf-8")) as { tasks: Array<Record<string, unknown>> }).tasks[0]!;
+    writeFileSync(two, JSON.stringify({ tasks: [task, { ...task, id: "second" }] }));
+    // a directory where the second trace must go makes its rename fail
+    blockOnRequest = join(out, "second.jsonl");
+    const ran = await run("run.ts", ["--config", config, "--tasks", two, "--out", out]);
+    blockOnRequest = "";
+    expect(ran.code, ran.stderr).toBe(1);
+    const manifest = JSON.parse(readFileSync(join(out, "run.json"), "utf-8")) as { tasks: Record<string, string> };
+    expect(manifest.tasks).toEqual({ "echo-ping": "echo-ping.jsonl" });
+    expect(ran.stdout).toMatch(/second: .*failed/);
+  }, 60_000);
+
+  it("RED LEG: a health check that never answers gives up at the deadline", async () => {
+    const { comeUp } = await import("../eval/run.js");
+    const silent = createServer(() => { /* never answers */ });
+    silent.listen(0, "127.0.0.1");
+    await once(silent, "listening");
+    const port = (silent.address() as { port: number }).port;
+    const began = Date.now();
+    const result = await Promise.race([
+      comeUp(() => `[mcp-chat] http://127.0.0.1:${port}\n`, () => false, 1_000),
+      new Promise((done) => setTimeout(() => done("still waiting"), 8_000)),
+    ]);
+    silent.closeAllConnections();
+    silent.close();
+    expect(result).toBeNull();
+    expect(Date.now() - began).toBeLessThan(5_000);
+  }, 20_000);
 
   it("RED LEG: a run stops before any question when a server the tasks need is not up", async () => {
     const other = join(dir, "other-tasks.json");
