@@ -12,13 +12,13 @@ For each task, three things, each read from the run's trace (the runtime's own f
 2. **Tool calls.** The model made the call the task needs: the right tool, and the right values for the arguments that decide the answer (borough, date, state, name). Any extra calls are allowed and recorded.
 3. **Answer.** The final answer text, the tokens of the last turn, meets the task's checks:
    - `match` / `notMatch`: case-insensitive regular expressions it must or must not match.
-   - `fromResult`: the answer must state the value found at a JSON path in a tool result from the same trace. A live count can change between runs without the task going stale, and a model cannot pass by stating a number the server never returned. Numbers are compared as numbers, so "3,176" states 3176.
-   - `near`: with `fromResult`, the value must be the number nearest to the named noun ("open") inside one sentence. "0 open violations (122 historical)" does not state 122 open violations.
+   - `fromResult`: the answer must state the value found at a JSON path in a tool result from the same trace. A live count can change between runs without the task going stale, and a model cannot pass by stating a number the server never returned. Numbers are compared as numbers, so "3,176" and "3176.00" state 3176; a digit run inside a longer number, a date, a word, a percentage or an exponent is not the number, and neither is a negative. The call that supplies the value must carry the arguments that decide it (the same address, no filter the question did not ask for), so a number from another lookup in the same trace does not count.
+   - `near`: with `fromResult`, the value must be the number nearest to the named noun ("open", as a whole word) inside one sentence. "0 open violations (122 historical)" does not state 122 open violations; a zero written as a word ("zero", "no", "none") counts as a number here. Distance is counted in characters, so a house number closer to the noun than the count makes a right answer fail; that is a false fail, never a false pass.
    - `noCalls`: no tool was called.
 
-A task passes when all three hold. It is **void** when the required call reached an upstream failure (an HTTP 5xx or 429 from the city's or the government's API), because then the trace says nothing about the model. It is **incomplete** when there is no trace or the trace has no `done` frame. Void and incomplete tasks are reported, never counted as passes. Calls the runtime's argument validator refused before they reached a server are counted separately.
+A task passes when all three hold. It is **void** when the required call reached an upstream failure (an HTTP 5xx or 429 from the city's or the government's API, or a timeout), because then the trace says nothing about the model; any other error on the required call is a fail. A task that expects a not-found error is void when a matching call succeeded, and an outage does not stand in for the not-found error. It is **incomplete** when there is no trace, the trace has no `done` frame, or the trace breaks the frame contract (an unreadable line before the last, `done` not exactly once and last, a tool result without a boolean `isError`). Void and incomplete tasks are reported, never counted as passes. Calls the runtime's argument validator refused before they reached a server are counted separately.
 
-`eval/score.ts` exits 0 only when every task in every run passed, 1 when any failed or was void, and 2 when a trace is missing or incomplete.
+`eval/score.ts` exits 0 only when every task in every run passed, 1 when any failed or was void, and 2 when a trace is missing or incomplete. The task file is checked first: an empty set, an unknown field, check or matcher, a pattern that does not compile, an answer with no check that something right was said, or a duplicate id exits 2 before anything is scored.
 
 ## Task set
 
@@ -157,6 +157,7 @@ The defect did recur once, in a trial pass of `qwen36-a3b` made in this session 
   - The `courts-citation-not-found` pattern that refuses "is a real ..." was narrowed to the citation itself, after it failed a right answer saying "N.Y.2d is a real reporter".
 
   Each change has a test that holds the wording that was misjudged next to a wrong answer that must still fail.
+- **Rules tightened after a review of the scorer.** A later review found wrong answers and wrong calls the checks let through (a number from another address, a filter the question did not ask for, a denial read as a confirmation, 13 read as 3) and a few right answers they refused. The checks were tightened; re-scoring the ten runs with the revised scorer and task set gives the same verdict for all 240 tasks, so the tables above stand.
 - **Cost of the tool list.** With 43 tools, the hosted models used about 1.05 to 1.15 million prompt tokens per pass of 24 questions, and the local ones 0.74 to 0.92 million. Most of that is the tool schemas sent again on every turn.
 
 ## Reproduce
@@ -172,11 +173,11 @@ MCP_CHAT_SECRET_GET='["<store>","<get>"]' ANTHROPIC_MODEL=<model> npm run eval:r
 npm run eval:score -- runs/<label-1> runs/<label-2> --json results.json
 ```
 
-The runner refuses a non-empty run directory, exits 2 if a server a task needs did not start, and writes `run.json` beside the traces with the model and each server's state. The traces are unredacted (README, "traces").
+The runner refuses a non-empty run directory or an unusable task file, exits 2 if a server a task needs did not start, and writes `run.json` beside the traces with the model and each server's state. It rewrites `run.json` after every task, so a run that stops partway can still be scored; the tasks it never reached score as incomplete. The traces are unredacted (README, "traces").
 
 ## Checking the scorer
 
-`test/eval-score.test.ts` has one test per rule, each written to fail first; `test/eval-run.test.ts` runs the runner and the scorer as processes against the fixture server and a stand-in model, and checks that a wrong answer makes `eval/score.ts` exit 1 and a deleted trace makes it exit 2.
+`test/eval-score.test.ts` has one test per rule, each written to fail first; `test/eval-blind-audit.test.ts` holds the cases a review of the scorer and task set found misjudged, each with the verdict it must give; `test/eval-run.test.ts` runs the runner and the scorer as processes against the fixture server and a stand-in model, and checks that a wrong answer makes `eval/score.ts` exit 1 and a deleted trace makes it exit 2.
 
 Seven mutations of `eval/score.ts` were each run against those two files, and every one turned the suite red. Two survived on the first try and got a test each: a number read from a call that failed, and a void task exiting 0. The mutations:
 

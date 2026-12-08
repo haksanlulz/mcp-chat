@@ -13,15 +13,18 @@
  * server status, which file belongs to which task). Tasks run one at a time, each in a fresh conversation.
  * Score the directory with eval/score.ts.
  *
+ * run.json is rewritten after every task, so a run that stops partway can still be scored: the tasks it never
+ * reached have no trace and score as incomplete.
+ *
  * Exit code: 0 when every task left a finished trace; 1 when any did not; 2 when the run could not start
- * (bad arguments, the runtime did not come up, a server a task needs is down).
+ * (bad arguments or task file, a non-empty run directory, the runtime did not come up, a server a task needs is down).
  */
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { readTrace, type Task } from "./score.js";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { readTrace, validateTasks, type Task } from "./score.js";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 
@@ -43,7 +46,9 @@ function parse(argv: string[]): Options | string {
     else return `unknown option ${arg}`;
   }
   if (!o.config || !o.out) return "--config and --out are required";
-  if (!Number.isFinite(o.timeoutMs) || o.timeoutMs! <= 0) return "--timeout-ms must be a positive number";
+  // the range AbortSignal.timeout accepts
+  if (!Number.isInteger(o.timeoutMs) || o.timeoutMs! < 1 || o.timeoutMs! > 4_294_967_295) return "--timeout-ms must be a whole number of milliseconds, 1 to 4294967295";
+  if (o.only && !o.only.length) return "--only names no task";
   return o as Options;
 }
 
@@ -51,12 +56,19 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Health = { model: string; traces: boolean; servers: Array<{ name: string; state: string; tools: number }> };
 
-/** Wait up to a minute for the runtime to print its address and answer /api/health. */
-async function comeUp(stderr: () => string, exited: () => boolean): Promise<{ base: string; health: Health } | null> {
-  for (let i = 0; i < 300 && !exited(); i++) {
+/** Wait until the deadline (a minute by default) for the runtime to print its address and answer /api/health. */
+export async function comeUp(stderr: () => string, exited: () => boolean, deadlineMs = 60_000): Promise<{ base: string; health: Health } | null> {
+  const end = Date.now() + deadlineMs;
+  while (Date.now() < end && !exited()) {
     const base = stderr().match(/\[mcp-chat\] (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
-    if (base) { try { return { base, health: await (await fetch(`${base}/api/health`)).json() as Health }; } catch { /* not listening yet */ } }
-    await sleep(200);
+    if (base) {
+      try {
+        // the signal bounds the body read too, so a server that accepts and never answers cannot hold the loop
+        const res = await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(Math.max(1, end - Date.now())) });
+        return { base, health: await res.json() as Health };
+      } catch { /* not listening yet, or out of time */ }
+    }
+    await sleep(Math.max(0, Math.min(200, end - Date.now())));
   }
   return null;
 }
@@ -67,7 +79,13 @@ async function main(): Promise<number> {
     console.error(`${opts}\nusage: node --import tsx eval/run.ts --config <config> --out <run-dir> [--label <name>] [--tasks <file>] [--only id,id] [--timeout-ms N] [--stored-keys]`);
     return 2;
   }
-  let tasks = (JSON.parse(readFileSync(resolve(opts.tasks), "utf-8")) as { tasks: Task[] }).tasks;
+  let tasks: Task[];
+  try {
+    tasks = validateTasks((JSON.parse(readFileSync(resolve(opts.tasks), "utf-8")) as { tasks?: unknown }).tasks);
+  } catch (err) {
+    console.error(`${opts.tasks}: ${err instanceof Error ? err.message : String(err)}`);
+    return 2;
+  }
   if (opts.only) {
     const unknown = opts.only.filter((id) => !tasks.some((t) => t.id === id));
     if (unknown.length) { console.error(`no such task: ${unknown.join(", ")}`); return 2; }
@@ -75,8 +93,8 @@ async function main(): Promise<number> {
   }
   const out = resolve(opts.out);
   mkdirSync(out, { recursive: true });
-  if (readdirSync(out).some((f) => f.endsWith(".jsonl") || f === "run.json")) {
-    console.error(`${out} already holds a run; give an empty directory so two runs never mix`);
+  if (readdirSync(out).length) {
+    console.error(`${out} is not empty; give an empty directory so two runs never mix`);
     return 2;
   }
 
@@ -106,6 +124,12 @@ async function main(): Promise<number> {
     }
     const label = opts.label ?? health.model;
     console.log(`run "${label}": ${health.model}; ${tasks.length} tasks; servers ${health.servers.map((s) => `${s.name} ${s.state} (${s.tools})`).join(", ")}`);
+    const manifest = (finished?: string) => {
+      const body = JSON.stringify({ label, model: health.model, startedAt, ...(finished ? { finishedAt: finished } : {}), servers: health.servers, tasks: files }, null, 2) + "\n";
+      writeFileSync(join(out, "run.json.tmp"), body);
+      renameSync(join(out, "run.json.tmp"), join(out, "run.json"));
+    };
+    manifest();
 
     for (const [n, task] of tasks.entries()) {
       const began = Date.now();
@@ -124,16 +148,23 @@ async function main(): Promise<number> {
         note = err instanceof Error ? err.name : "request failed";
       }
       let stoppedBy = "no trace";
-      if (traceId && existsSync(join(out, `${traceId}.jsonl`))) {
-        renameSync(join(out, `${traceId}.jsonl`), join(out, `${task.id}.jsonl`));
-        files[task.id] = `${task.id}.jsonl`;
-        const done = readTrace(readFileSync(join(out, `${task.id}.jsonl`), "utf-8")).find((f) => f.type === "done");
-        stoppedBy = typeof done?.stoppedBy === "string" ? done.stoppedBy : "unfinished";
+      try {
+        if (traceId && existsSync(join(out, `${traceId}.jsonl`))) {
+          renameSync(join(out, `${traceId}.jsonl`), join(out, `${task.id}.jsonl`));
+          files[task.id] = `${task.id}.jsonl`;
+          const done = readTrace(readFileSync(join(out, `${task.id}.jsonl`), "utf-8")).find((f) => f.type === "done");
+          stoppedBy = typeof done?.stoppedBy === "string" ? done.stoppedBy : "unfinished";
+        }
+      } catch (err) {
+        // the trace could not be kept; the run goes on and this task scores as incomplete
+        stoppedBy = "failed";
+        note = err instanceof Error ? err.message : String(err);
       }
-      if (stoppedBy === "no trace" || stoppedBy === "unfinished") unfinished++;
+      if (stoppedBy === "no trace" || stoppedBy === "unfinished" || stoppedBy === "failed") unfinished++;
       console.log(`${String(n + 1).padStart(2)}/${tasks.length} ${task.id}: ${stoppedBy}${note ? ` (${note})` : ""} in ${((Date.now() - began) / 1000).toFixed(1)} s`);
+      manifest();
     }
-    writeFileSync(join(out, "run.json"), JSON.stringify({ label, model: health.model, startedAt, finishedAt: new Date().toISOString(), servers: health.servers, tasks: files }, null, 2) + "\n");
+    manifest(new Date().toISOString());
     return unfinished ? 1 : 0;
   } finally {
     runtime.kill();
@@ -141,4 +172,4 @@ async function main(): Promise<number> {
   }
 }
 
-process.exit(await main());
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(await main());

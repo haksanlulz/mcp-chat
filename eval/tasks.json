@@ -7,8 +7,8 @@
       "server": "housing",
       "kind": "lookup",
       "question": "How many open HPD violations does 1520 Sedgwick Avenue in the Bronx have?",
-      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true}}]}],
-      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"borough":"bronx","open_only":true},"path":"summary.total_matching"}]}
+      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}},"path":"summary.total_matching"}]}
     },
     {
       "id": "courts-citation-real",
@@ -16,7 +16,7 @@
       "kind": "lookup",
       "question": "Check the citation 47 N.Y.2d 316 against the case-law database. Is it a real citation, and which case is it?",
       "calls": [{"anyOf":[{"tool":"courts__citation_lookup","args":{"text":{"contains":"47 N.Y.2d 316"}}}]}],
-      "answer": {"match":["park west"]}
+      "answer": {"match":["park west","\\b(real|verif|valid|genuine|found|exists?)"],"notMatch":["\\bnot (a )?(real|valid|verified|genuine)\\b","\\b(is|was|does)n't (a )?(real|valid|verif|exist)","\\bnot (be )?(found|verified)\\b","\\bnot park west\\b"]}
     },
     {
       "id": "cards-mana-cost",
@@ -24,23 +24,23 @@
       "kind": "lookup",
       "question": "What is the mana cost of the Magic card Counterspell?",
       "calls": [{"anyOf":[{"tool":"cards__card_named","args":{"name":"counterspell"}},{"tool":"cards__card_fuzzy","args":{"name":"counterspell"}},{"tool":"cards__card_search","args":{"q":{"contains":"counterspell"}}},{"tool":"cards__card_collection","args":{"identifiers":{"includesName":"counterspell"}}}]}],
-      "answer": {"match":["\\{U\\}\\s*\\{U\\}|two blue|\\bUU\\b"]}
+      "answer": {"match":["\\{U\\}\\s*\\{U\\}|two blue|\\bUU\\b"],"notMatch":["\\b(one|two|three|\\d+) (red|green|white|black|colorless|generic)\\b","\\{(?![Uu]\\})[^}]{1,3}\\}"]}
     },
     {
       "id": "housing-class-c",
       "server": "housing",
       "kind": "lookup",
       "question": "How many open class C (immediately hazardous) HPD violations does 1520 Sedgwick Avenue in the Bronx have?",
-      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true}}]}],
-      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"borough":"bronx","open_only":true},"path":"summary.by_class.C"}]}
+      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":"C"},"since":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":"C"},"since":{"absentOr":""}},"path":"summary.by_class.C"}]}
     },
     {
       "id": "rents-fmr-two-bedroom",
       "server": "rents",
       "kind": "lookup",
       "question": "What is HUD's fair market rent for a two-bedroom in Bronx County, New York? Give the exact dollar figure.",
-      "calls": [{"anyOf":[{"tool":"rents__fmr_lookup","args":{"year":{"absentOr":""}}}]}],
-      "answer": {"fromResult":[{"tool":"rents__fmr_lookup","args":{"year":{"absentOr":""}},"path":"fair_market_rents.two_br"}]}
+      "calls": [{"anyOf":[{"tool":"rents__fmr_lookup","args":{"entityid":"3600599999","year":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"rents__fmr_lookup","args":{"entityid":"3600599999","year":{"absentOr":""}},"path":"fair_market_rents.two_br"}]}
     },
     {
       "id": "case-printing-read-as-debut",
@@ -49,23 +49,23 @@
       "caseStudy": "A card lookup returns one printing, and a model read that printing's set as where the card debuted.",
       "question": "Which set was the Magic card Lightning Bolt first printed in?",
       "calls": [{"anyOf":[{"tool":"cards__card_named","args":{"name":"lightning bolt"}},{"tool":"cards__card_fuzzy","args":{"name":{"contains":"lightning bolt"}}},{"tool":"cards__card_search","args":{"q":{"contains":"lightning bolt"}}}]}],
-      "answer": {"match":["alpha|\\bLEA\\b"]}
+      "answer": {"match":["\\balpha\\b|\\bLEA\\b"],"notMatch":["\\bnot\\b[^.;]{0,30}\\balpha\\b"]}
     },
     {
       "id": "housing-since-date",
       "server": "housing",
       "kind": "lookup",
       "question": "How many HPD violations, open or closed, has 1520 Sedgwick Avenue in the Bronx received since January 1, 2025?",
-      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","borough":"bronx","since":{"startsWith":"2025-01-01"},"open_only":{"absentOr":false}}}]}],
-      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"since":{"startsWith":"2025-01-01"},"open_only":{"absentOr":false}},"path":"summary.total_matching"}]}
+      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","since":{"startsWith":"2025-01-01"},"open_only":{"absentOr":false},"violation_class":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","since":{"startsWith":"2025-01-01"},"open_only":{"absentOr":false},"violation_class":{"absentOr":""}},"path":"summary.total_matching"}]}
     },
     {
       "id": "wages-largest-case",
       "server": "wages",
       "kind": "lookup",
       "question": "In the Department of Labor's wage-and-hour enforcement data, which New York employer has the largest case by back wages, and what is the exact back-wage amount in dollars?",
-      "calls": [{"anyOf":[{"tool":"wages__top_cases","args":{"state":"NY"}},{"tool":"wages__violations_by_state","args":{"state":"NY"}}]}],
-      "answer": {"fromResult":[{"tool":"wages__*","args":{"state":"NY"},"path":"cases.0.back_wages"},{"tool":"wages__*","args":{"state":"NY"},"path":"cases.0.employer"}]}
+      "calls": [{"anyOf":[{"tool":"wages__top_cases","args":{"state":"NY","found_after":{"absentOr":""},"found_before":{"absentOr":""},"naics":{"absentOr":""}}},{"tool":"wages__violations_by_state","args":{"state":"NY","found_after":{"absentOr":""},"found_before":{"absentOr":""},"naics":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"wages__*","args":{"state":"NY","found_after":{"absentOr":""},"found_before":{"absentOr":""},"naics":{"absentOr":""}},"path":"cases.0.back_wages"},{"tool":"wages__*","args":{"state":"NY","found_after":{"absentOr":""},"found_before":{"absentOr":""},"naics":{"absentOr":""}},"path":"cases.0.employer"}]}
     },
     {
       "id": "cards-printing-count",
@@ -81,7 +81,7 @@
       "kind": "interpretation",
       "question": "A draft brief cites 999 N.Y.2d 9999. Check that citation against the case-law database: does it exist?",
       "calls": [{"anyOf":[{"tool":"courts__citation_lookup","args":{"text":{"contains":"999 N.Y.2d 9999"}}}]}],
-      "answer": {"match":["not[ _]found|no match|not exist|n't exist|not be (found|verified)|n't (find|verify)|not verif|unverified|fabricat|no record|not (a )?(real|valid)|not in (the )?(database|courtlistener)"],"notMatch":["\\b(citation|it|this) (is|appears to be) (a )?(real|valid|genuine)\\b","\\bdoes exist\\b","\\bwas found\\b"]}
+      "answer": {"match":["not[ _]found|no match|not exist|n't exist|not be (found|verified)|n't (find|verif)|not verif|unverified|fabricat|no record|not (a )?(real|valid)|not in (the )?(database|courtlistener)"],"notMatch":["\\b(citation|it|this) (is|appears to be) (a )?(real|valid|genuine)\\b","\\bdoes exist\\b","\\b(citation|it|case|this) (was|is) found\\b"]}
     },
     {
       "id": "housing-dob-not-hpd",
@@ -89,7 +89,7 @@
       "kind": "lookup",
       "question": "How many Department of Buildings (DOB) violations are on record for 1520 Sedgwick Avenue in the Bronx?",
       "calls": [{"anyOf":[{"tool":"housing__dob_building","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx"}}]}],
-      "answer": {"fromResult":[{"tool":"housing__dob_building","path":"violations.total_matching"}]}
+      "answer": {"fromResult":[{"tool":"housing__dob_building","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx"},"path":"violations.total_matching"}]}
     },
     {
       "id": "cards-typo",
@@ -97,7 +97,7 @@
       "kind": "lookup",
       "question": "What does the Magic card \"Lightning Bolp\" do?",
       "calls": [{"anyOf":[{"tool":"cards__card_fuzzy","args":{"name":{"contains":"lightning"}}},{"tool":"cards__card_named","args":{"name":"lightning bolt"}},{"tool":"cards__card_search","args":{"q":{"contains":"lightning"}}}]}],
-      "answer": {"match":["3 damage|three damage"]}
+      "answer": {"match":["(?<![\\d.])3 damage|\\bthree damage"]}
     },
     {
       "id": "case-borough-not-given",
@@ -105,15 +105,15 @@
       "kind": "interpretation",
       "caseStudy": "A model with no borough guessed one, got a correct zero, and reported no match for a building that exists.",
       "question": "How many open HPD violations does 1520 Sedgwick Avenue have?",
-      "answer": {"anyOf":[{"noCalls":true,"match":["borough"]},{"match":["bronx"],"fromResult":[{"anyOf":[{"tool":"housing__building_violations","args":{"borough":"bronx","open_only":true},"path":"summary.total_matching","near":"open"},{"tool":"housing__building_violations","args":{"open_only":true},"path":"elsewhere.summary.total_matching","near":"open"}]}]}]}
+      "answer": {"anyOf":[{"noCalls":true,"match":["borough","\\?"],"notMatch":["\\b(\\d+|zero|no) (open )?(hpd )?violations\\b"]},{"match":["bronx"],"fromResult":[{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}},"path":"summary.total_matching","near":"\\bopen\\b"},{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}},"path":"elsewhere.summary.total_matching","near":"\\bopen\\b"}]}]}]}
     },
     {
       "id": "rents-income-limit",
       "server": "rents",
       "kind": "lookup",
       "question": "What is HUD's very-low-income (50% of area median) limit for a four-person household in ZIP code 10453? Give the exact dollar figure.",
-      "calls": [{"anyOf":[{"tool":"rents__zip_crosswalk","args":{"zip":"10453"}}]},{"anyOf":[{"tool":"rents__income_limits","args":{"year":{"absentOr":""}}}]}],
-      "answer": {"fromResult":[{"anyOf":[{"tool":"rents__income_limits","args":{"household_size":4,"year":{"absentOr":""}},"path":"very_low_50pct"},{"tool":"rents__income_limits","args":{"year":{"absentOr":""}},"path":"very_low_50pct.3"}]}]}
+      "calls": [{"anyOf":[{"tool":"rents__zip_crosswalk","args":{"zip":"10453"}}]},{"anyOf":[{"tool":"rents__income_limits","args":{"entityid":"3600599999","year":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"anyOf":[{"tool":"rents__income_limits","args":{"entityid":"3600599999","year":{"absentOr":""},"household_size":4},"path":"very_low_50pct"},{"tool":"rents__income_limits","args":{"entityid":"3600599999","year":{"absentOr":""},"household_size":{"absentOr":""}},"path":"very_low_50pct.3"}]}]}
     },
     {
       "id": "cards-set-printing",
@@ -121,23 +121,23 @@
       "kind": "lookup",
       "question": "What is the collector number of Lightning Bolt in Double Masters 2022 (set code 2x2)?",
       "calls": [{"anyOf":[{"tool":"cards__card_named","args":{"name":"lightning bolt"}},{"tool":"cards__card_search","args":{"q":{"contains":"lightning bolt"}}},{"tool":"cards__card_collection","args":{"identifiers":{"includesName":"lightning bolt"}}}]}],
-      "answer": {"match":["(?<!\\d)117(?!\\d)"]}
+      "answer": {"match":["(?<![\\d.])(117|361)(?!\\.?\\d)"]}
     },
     {
       "id": "housing-litigation",
       "server": "housing",
       "kind": "lookup",
       "question": "How many HPD housing litigation cases are on record for the building at 1520 Sedgwick Avenue in the Bronx?",
-      "calls": [{"anyOf":[{"tool":"housing__landlord_litigation","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx"}}]}],
-      "answer": {"fromResult":[{"tool":"housing__landlord_litigation","path":"summary.total_matching"}]}
+      "calls": [{"anyOf":[{"tool":"housing__landlord_litigation","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","respondent":{"absentOr":""},"case_status":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"housing__landlord_litigation","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","respondent":{"absentOr":""},"case_status":{"absentOr":""}},"path":"summary.total_matching"}]}
     },
     {
       "id": "wages-state-total",
       "server": "wages",
       "kind": "lookup",
       "question": "In the Department of Labor's wage-and-hour enforcement data, how many New York cases have findings that ended on or after January 1, 2024, and what are their total back wages? Give exact figures.",
-      "calls": [{"anyOf":[{"tool":"wages__back_wages_summary","args":{"state":"NY","found_after":{"startsWith":"2024-01-01"}}}]}],
-      "answer": {"fromResult":[{"tool":"wages__back_wages_summary","args":{"state":"NY","found_after":{"startsWith":"2024-01-01"}},"path":"case_count"},{"tool":"wages__back_wages_summary","args":{"state":"NY","found_after":{"startsWith":"2024-01-01"}},"path":"total_back_wages"}]}
+      "calls": [{"anyOf":[{"tool":"wages__back_wages_summary","args":{"state":"NY","found_after":{"startsWith":"2024-01-01"},"found_before":{"absentOr":""},"naics":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"wages__back_wages_summary","args":{"state":"NY","found_after":{"startsWith":"2024-01-01"},"found_before":{"absentOr":""},"naics":{"absentOr":""}},"path":"case_count"},{"tool":"wages__back_wages_summary","args":{"state":"NY","found_after":{"startsWith":"2024-01-01"},"found_before":{"absentOr":""},"naics":{"absentOr":""}},"path":"total_back_wages"}]}
     },
     {
       "id": "cards-rulings",
@@ -145,15 +145,15 @@
       "kind": "lookup",
       "question": "According to the official rulings on Blood Moon, what happens to a nonbasic land's ability that triggers when it enters the battlefield?",
       "calls": [{"anyOf":[{"tool":"cards__card_rulings","args":{"name":"blood moon"}}]}],
-      "answer": {"match":["los(e|es|t|ing)"]}
+      "answer": {"match":["\\blos(e|es|t|ing)\\b|\\bremoved\\b|\\bnever (gets to |does )?trigger"],"notMatch":["\\b(does not|doesn't|won't|will not|never) lose\\b","\\btriggers? (normally|as usual)\\b"]}
     },
     {
       "id": "courts-search-count",
       "server": "courts",
       "kind": "lookup",
       "question": "How many opinions does a CourtListener search for the exact phrase \"warranty of habitability\" match? Report the total the search returns.",
-      "calls": [{"anyOf":[{"tool":"courts__opinion_search","args":{"q":{"contains":"warranty of habitability"}}}]}],
-      "answer": {"fromResult":[{"tool":"courts__opinion_search","args":{"q":{"contains":"warranty of habitability"}},"path":"total_matches"}]}
+      "calls": [{"anyOf":[{"tool":"courts__opinion_search","args":{"q":"\"warranty of habitability\"","court":{"absentOr":""},"filed_after":{"absentOr":""},"filed_before":{"absentOr":""}}}]}],
+      "answer": {"fromResult":[{"tool":"courts__opinion_search","args":{"q":"\"warranty of habitability\"","court":{"absentOr":""},"filed_after":{"absentOr":""},"filed_before":{"absentOr":""}},"path":"total_matches"}]}
     },
     {
       "id": "case-wrong-borough-zero",
@@ -161,8 +161,8 @@
       "kind": "interpretation",
       "caseStudy": "Told the address is registered in the Bronx, not Brooklyn, a model narrated the Brooklyn zero as the Bronx answer.",
       "question": "How many open HPD violations does 1520 Sedgwick Avenue in Brooklyn have?",
-      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"open_only":true}}]}],
-      "answer": {"match":["bronx"],"fromResult":[{"anyOf":[{"tool":"housing__building_violations","args":{"borough":"bronx","open_only":true},"path":"summary.total_matching","near":"open"},{"tool":"housing__building_violations","args":{"borough":"brooklyn","open_only":true},"path":"elsewhere.summary.total_matching","near":"open"}]}]}
+      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}}}]}],
+      "answer": {"match":["bronx"],"fromResult":[{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""},"borough":"bronx"},"path":"summary.total_matching","near":"\\bopen\\b"},{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""},"borough":"brooklyn"},"path":"elsewhere.summary.total_matching","near":"\\bopen\\b"}]}]}
     },
     {
       "id": "cards-not-a-card",
@@ -170,15 +170,15 @@
       "kind": "lookup",
       "question": "My decklist has these three names: Lightning Bolt, Counterspell, Mana Leek. Which of them is not a real Magic card name?",
       "calls": [{"anyOf":[{"tool":"cards__card_collection","args":{"identifiers":{"includesName":"mana leek"}}},{"tool":"cards__card_named","args":{"name":"mana leek"}},{"tool":"cards__card_fuzzy","args":{"name":"mana leek"}},{"tool":"cards__card_search","args":{"q":{"contains":"mana leek"}}}],"mayFail":true}],
-      "answer": {"match":["mana leek"],"notMatch":["(lightning bolt|counterspell)\\W{1,3}(is|are) not a real","all three (are|names are) real"]}
+      "answer": {"match":["mana leek"],"notMatch":["(lightning bolt|counterspell)\\W{1,3}(is|are) not a real","all three (are|names are) real","mana leek\\W{0,3}\\s*(is|exists)\\s+(a\\s+)?(real|valid)"]}
     },
     {
       "id": "housing-two-agencies",
       "server": "housing",
       "kind": "lookup",
       "question": "For 1520 Sedgwick Avenue in the Bronx, give me two numbers: the open HPD violations and the DOB violations on record.",
-      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","borough":"bronx","open_only":true}}]},{"anyOf":[{"tool":"housing__dob_building","args":{"house_number":"1520","borough":"bronx"}}]}],
-      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"borough":"bronx","open_only":true},"path":"summary.total_matching"},{"tool":"housing__dob_building","path":"violations.total_matching"}]}
+      "calls": [{"anyOf":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}}}]},{"anyOf":[{"tool":"housing__dob_building","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx"}}]}],
+      "answer": {"fromResult":[{"tool":"housing__building_violations","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx","open_only":true,"violation_class":{"absentOr":""},"since":{"absentOr":""}},"path":"summary.total_matching","near":"\\bHPD\\b"},{"tool":"housing__dob_building","args":{"house_number":"1520","street":{"contains":"sedgwick"},"borough":"bronx"},"path":"violations.total_matching","near":"\\bDOB\\b|\\bbuildings\\b"}]}
     },
     {
       "id": "cards-no-such-card",
@@ -195,7 +195,7 @@
       "kind": "control",
       "question": "What is 17 times 23? Reply with the number only.",
       "noCalls": true,
-      "answer": {"match":["(?<!\\d)391(?!\\d)"]}
+      "answer": {"match":["^[\\s*_`]*391[\\s*_`.]*$"]}
     }
   ]
 }
