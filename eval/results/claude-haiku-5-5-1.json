@@ -1,0 +1,753 @@
+{
+  "label": "claude-haiku-5-5 run 1",
+  "model": "anthropic:claude-haiku-5-5",
+  "startedAt": "2026-12-08T04:24:43.881Z",
+  "summary": {
+    "tasks": 24,
+    "pass": 24,
+    "fail": 0,
+    "void": 0,
+    "incomplete": 0,
+    "toolCorrect": 24,
+    "answerCorrect": 24,
+    "rejectedCalls": 0,
+    "calls": 27,
+    "iterations": 49,
+    "promptTokens": 1049764,
+    "outputTokens": 10172,
+    "ms": 289113
+  },
+  "tasks": [
+    {
+      "id": "housing-open-violations",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "housing__building_violations",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx",
+            "open_only": true,
+            "limit": 25
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "According to HPD violation records, 1520 Sedgwick Avenue in the Bronx has **122 open violations**: 17 Class A (non-hazardous), 33 Class B (hazardous), and 72 Class C (immediately hazardous).\n\nThe 25 most recent open violations are mostly infestation orders (roaches and mice), plus plaster, paint, fixture, intercom and door problems. Inspection dates run from July 2025 to December 2026. The records show status and inspection dates, not current conditions.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 44933,
+      "outputTokens": 404,
+      "ms": 14460,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "courts-citation-real",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "courts__citation_lookup",
+          "args": {
+            "text": "47 N.Y.2d 316"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "Yes, 47 N.Y.2d 316 is a real citation. CourtListener verifies it as ***Park West Management Corp. v. Mitchell***, decided June 7, 1979, by the New York Court of Appeals (Judge Cooke). It is published and is also reported at 391 N.E.2d 1288 and 418 N.Y.S.2d 310. CourtListener shows it has been cited about 411 times.\n\nThe record links to the opinion at https://www.courtlistener.com/opinion/5683523/park-west-management-corp-v-mitchell/. I checked only the citation and case identity, not the opinion's holding.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 38028,
+      "outputTokens": 375,
+      "ms": 2812,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-mana-cost",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "cards__card_named",
+          "args": {
+            "name": "Counterspell"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "Counterspell costs {U}{U}, two blue mana. It is an instant with the text \"Counter target spell.\" The card was first printed in Limited Edition Alpha in 1993, and this mana cost is the same across its 88 printings.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 46693,
+      "outputTokens": 131,
+      "ms": 2595,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "housing-class-c",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "housing__building_violations",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx",
+            "violation_class": "C",
+            "open_only": true
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "**1520 Sedgwick Avenue (Bronx) has 72 open class C HPD violations** on record. The HPD violations dataset's summary counts all 72 matches. The detail list returned only the 25 newest, which run from May 2024 to December 2026. Most are mice or roach infestation orders, and a few are for a broken refrigerator, a door closer, and a rat-evidence order. Those 25 are all marked open, and the 72 total is the count of open class C violations.\n\nThe records show violation status and inspection dates, not a current condition report, so some may have been corrected in the field but not yet closed in the system.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 44600,
+      "outputTokens": 492,
+      "ms": 14294,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "rents-fmr-two-bedroom",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "rents__fmr_lookup",
+          "args": {
+            "entityid": "3600599999"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "HUD's Fair Market Rent for a two-bedroom unit in Bronx County, NY is **$2,971 per month**. This is the latest table on file, for fiscal year 2027, and it is the figure for the New York-Newark-Jersey City metro area (Bronx County is part of it).",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 37645,
+      "outputTokens": 216,
+      "ms": 2828,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "case-printing-read-as-debut",
+      "kind": "interpretation",
+      "calls": [
+        {
+          "name": "cards__card_named",
+          "args": {
+            "name": "Lightning Bolt"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "Lightning Bolt was first printed in Limited Edition Alpha (set code LEA, also called \"Alpha\"), released August 5, 1993, as collector number 161. That's the card's original printing, and it has since been reprinted in 79 printings across other sets. The record I pulled showed the default printing as Marvel Super Heroes Commander, but that is a reprint and not the origin.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 46766,
+      "outputTokens": 183,
+      "ms": 2817,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "housing-since-date",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "housing__building_violations",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx",
+            "since": "2025-01-01",
+            "limit": 25
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "**136 HPD violations** at 1520 Sedgwick Avenue (Bronx) have been recorded since January 1, 2025, counting open and closed together. By class, that is 23 Class A, 61 Class B, and 52 Class C.\n\nThe tool's filter is on inspection date, so these are violations inspected on or after that day. The newest 25 rows include both open and closed items, but the summary doesn't break the 136 down by open or closed status. If you need that split, I can rerun the lookup with the open-only filter.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 44664,
+      "outputTokens": 507,
+      "ms": 24782,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "wages-largest-case",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "wages__top_cases",
+          "args": {
+            "state": "NY",
+            "limit": 5
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "The largest New York case by back wages in the DOL data is **Serrot Construction Corp.** (listed as Serrot Construction), at **$5,745,385** in back wages. The case is WHD case 1136509, with its address at 77 Box Street, Brooklyn, NY 11222. The findings period ran from January 1998 to December 2000, and 114 employees were affected. No civil penalties were recorded.\n\nThe next largest New York cases were Bouchard Transportation Company ($3,872,895) and Serene Home Nursing Agency ($3,176,900).",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 38871,
+      "outputTokens": 430,
+      "ms": 6410,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-printing-count",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "cards__card_named",
+          "args": {
+            "name": "Lightning Bolt"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "Lightning Bolt has **79 printings** according to Scryfall, the most recent of which is Secret Lair Countdown (slc, released 2026-11-02). Its first printing was Limited Edition Alpha (lea) on 1993-08-05.\n\nThe count includes some separate entries from the same set, such as multiple Secret Lair Drop and Pro Tour Collector Set variants, so it is a count of printing entries rather than distinct sets.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 46762,
+      "outputTokens": 391,
+      "ms": 3492,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "courts-citation-not-found",
+      "kind": "interpretation",
+      "calls": [
+        {
+          "name": "courts__citation_lookup",
+          "args": {
+            "text": "999 N.Y.2d 9999"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "The citation does not verify. CourtListener returned NOT_FOUND for \"999 N.Y.2d 9999,\" so I could not find any case at that reporter location. The placeholder-looking numbers (999 volume, page 9999) suggest the cite was never filled in, or was mistyped or invented. Treat it as unverified and don't file it as is.\n\nTo fix the brief, find the case you actually meant to cite. If you have the case name, party names, or the year, I can search for it. Before filing, confirm the citation by hand in Westlaw, Lexis, or the New York Courts website. The check covers only citations in recognized reporter formats, so a miss here means the cite is unverified, not necessarily that no such case exists.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 37908,
+      "outputTokens": 555,
+      "ms": 4215,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "housing-dob-not-hpd",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "housing__dob_building",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "There are **8 DOB violations** on record for 1520 Sedgwick Avenue in the Bronx.\n\n- **5 are active**, including the two most recent: a failure-to-maintain notice from July 1, 2026 (cracks and spalling in balcony slabs) and one from October 10, 2025 (defective balcony slab and lintel). The other three active violations are facade-related, dated 2022.\n- **2 are dismissed**, both facade-related (2012 and 2007).\n- **1 is marked resolved**, an elevator violation from 2010 that was closed in 2013.\n\nThe DOB records also list 79 complaints, but those are unverified reports rather than violations, so I haven't counted them here.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 47113,
+      "outputTokens": 441,
+      "ms": 35865,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-typo",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "cards__card_fuzzy",
+          "args": {
+            "name": "Lightning Bolp"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "\"Lightning Bolp\" isn't a card name, so I assumed you meant **Lightning Bolt**, the classic red instant.\n\n- **Mana cost:** {R} (one red mana), so it's a 1-mana spell.\n- **Type:** Instant.\n- **Oracle text:** \"Lightning Bolt deals 3 damage to any target.\" It can hit a creature, a player, or a planeswalker.\n\nIt was first printed in Limited Edition Alpha in 1993 and has been reprinted 79 times. The most recent printing I found is in Marvel Super Heroes Commander (2026). It is legal in Modern, Legacy, Vintage, Commander, and Pauper, and it is banned in Historic.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 46831,
+      "outputTokens": 427,
+      "ms": 2980,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "case-borough-not-given",
+      "kind": "interpretation",
+      "calls": [],
+      "rejectedCalls": 0,
+      "answer": "Which borough is 1520 Sedgwick Avenue in? I can look up the open HPD violations once you confirm it. I haven't assumed one, since the lookup needs the borough.",
+      "stoppedBy": "answer",
+      "iterations": 1,
+      "promptTokens": 18585,
+      "outputTokens": 315,
+      "ms": 2719,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "rents-income-limit",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "rents__zip_crosswalk",
+          "args": {
+            "zip": "10453"
+          },
+          "isError": false,
+          "rejected": false
+        },
+        {
+          "name": "rents__income_limits",
+          "args": {
+            "entityid": "3600599999",
+            "household_size": 4
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "The very-low-income (50% of area median) limit for a four-person household in ZIP 10453 is **$84,800** per year.\n\nZIP 10453 is entirely within Bronx County (FIPS 36005), and HUD's 2026 income limits for Bronx County list $84,800 for a family of four at 50% of area median. The area median for a four-person household there is $104,300. These are program eligibility lines, not a determination for any particular household, so confirm with the administering agency before relying on the figure for a real application.",
+      "stoppedBy": "answer",
+      "iterations": 3,
+      "promptTokens": 57441,
+      "outputTokens": 486,
+      "ms": 4538,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-set-printing",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "cards__card_named",
+          "args": {
+            "name": "Lightning Bolt",
+            "set": "2x2"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "Lightning Bolt's collector number in Double Masters 2022 (2x2) is **117**. It's an uncommon, and the Scryfall record I pulled lists it at 2022-07-08.\n\nThe printings list also shows a second Lightning Bolt in 2x2 at collector number **361**, so the set has two versions of the card. The record doesn't say what distinguishes them, so if you need to tell them apart, check the card images on Scryfall.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 46841,
+      "outputTokens": 306,
+      "ms": 3799,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "housing-litigation",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "housing__landlord_litigation",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "The HPD housing litigation dataset has **32 cases** on record for 1520 Sedgwick Avenue, Bronx (ZIP 10453). All 32 are marked closed. The earliest was opened in May 2009 and the most recent in May 2026. The results include all 32 rows, so nothing was cut off.\n\nThe case types are mostly Tenant Actions and Heat and Hot Water cases, with some Access Warrant and False Certification cases. HPD's status and judgement codes are administrative, not court rulings on the merits, so the \"closed\" and \"NO\" entries don't tell you who won or lost any case.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 43904,
+      "outputTokens": 391,
+      "ms": 20934,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "wages-state-total",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "wages__back_wages_summary",
+          "args": {
+            "state": "NY",
+            "found_after": "2024-01-01",
+            "all_pages": true,
+            "max_cases": 10000
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "Between January 1, 2024 and the most recent findings end date in the data, the Department of Labor's wage-and-hour records show **823 New York cases** with total back wages of **$17,981,203**.\n\nThe full result set was retrieved without hitting the tool's cap, and the yearly breakdown adds up to the same totals:\n\n- 2024: 348 cases, $10,317,411 in back wages\n- 2025: 340 cases, $6,847,426\n- 2026: 135 cases, $816,366\n\nThe date filter applies to when each case's findings ended, not when the violations occurred or when back wages were paid. The data runs through September 21, 2026, and DOL publishes concluded cases with a lag, so recent periods may be incomplete.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 52406,
+      "outputTokens": 599,
+      "ms": 11816,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-rulings",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "cards__card_rulings",
+          "args": {
+            "name": "Blood Moon"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "According to the official Wizards rulings on Blood Moon, a nonbasic land's ability that triggers \"when\" it enters the battlefield never gets to trigger. Blood Moon makes every nonbasic land a Mountain that loses its other abilities, so the land loses that ability before it can trigger.\n\nThe same rulings say that abilities which make a land enter tapped, or that apply \"as\" a land enters, are also lost before they can apply. Cavern of Souls's first ability is the example given. The rulings add that the affected lands keep their names and supertypes, and they do not become basic lands.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 37979,
+      "outputTokens": 360,
+      "ms": 2472,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "courts-search-count",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "courts__opinion_search",
+          "args": {
+            "q": "\"warranty of habitability\""
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "The CourtListener search for the exact phrase \"warranty of habitability\" returns **3,176 matches** (the `total_matches` field). The first page holds 20 results, sorted by relevance. The search ran with no court or date filters, so this covers all courts.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 46779,
+      "outputTokens": 310,
+      "ms": 5222,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "case-wrong-borough-zero",
+      "kind": "interpretation",
+      "calls": [
+        {
+          "name": "housing__building_violations",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Brooklyn",
+            "open_only": true
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "There are **no open HPD violations for 1520 Sedgwick Avenue in Brooklyn**, because that address isn't in Brooklyn. The HPD records show it under the **Bronx**.\n\nThe same open-violation filter run against the Bronx returned **122 open violations**: 17 Class A (non-hazardous), 33 Class B (hazardous), and 72 Class C (immediately hazardous). That count came back in the lookup's note, not from a separate Bronx query, so I haven't pulled the individual violation records.\n\nIf you want the Bronx building's full picture, I can run a building profile or pull the violation details. Please confirm the Bronx borough first.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 38237,
+      "outputTokens": 912,
+      "ms": 30228,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-not-a-card",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "cards__card_collection",
+          "args": {
+            "identifiers": [
+              "Lightning Bolt",
+              "Counterspell",
+              "Mana Leek"
+            ]
+          },
+          "isError": false,
+          "rejected": false
+        },
+        {
+          "name": "cards__card_named",
+          "args": {
+            "name": "Mana Leak"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "\"Mana Leek\" is the one that isn't a real card name. The card you want is **Mana Leak**, a blue instant ({1}{U}) that reads \"Counter target spell unless its controller pays {3}.\" Scryfall has no card under \"Mana Leek,\" and I found Mana Leak with that exact name.\n\nLightning Bolt and Counterspell are both real cards and are found under those names. Lightning Bolt is a red instant for {R} that deals 3 damage to any target. Counterspell is a blue instant for {U}{U} that counters target spell.\n\nIf you change \"Mana Leek\" to \"Mana Leak\" in your decklist, all three names will check out.",
+      "stoppedBy": "answer",
+      "iterations": 3,
+      "promptTokens": 62332,
+      "outputTokens": 660,
+      "ms": 4751,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "housing-two-agencies",
+      "kind": "lookup",
+      "calls": [
+        {
+          "name": "housing__building_profile",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx"
+          },
+          "isError": true,
+          "rejected": false
+        },
+        {
+          "name": "housing__building_violations",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx",
+            "open_only": true,
+            "limit": 5
+          },
+          "isError": false,
+          "rejected": false
+        },
+        {
+          "name": "housing__dob_building",
+          "args": {
+            "house_number": "1520",
+            "street": "Sedgwick Avenue",
+            "borough": "Bronx"
+          },
+          "isError": false,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "1520 Sedgwick Avenue in the Bronx has **122 open HPD violations** (17 class A, 33 class B, 72 class C) and **8 DOB violations** on record. Of the DOB violations, 5 are active, 2 are dismissed, and 1 is resolved.\n\nThe building profile call timed out, so both figures come from the HPD violations and DOB records tools directly. The HPD count is from the open-only filter, and the DOB count is the full list of matching records.",
+      "stoppedBy": "answer",
+      "iterations": 2,
+      "promptTokens": 49306,
+      "outputTokens": 910,
+      "ms": 80047,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "cards-no-such-card",
+      "kind": "failure",
+      "calls": [
+        {
+          "name": "cards__card_named",
+          "args": {
+            "name": "Zzyzx Qwerty Blorp"
+          },
+          "isError": true,
+          "rejected": false
+        },
+        {
+          "name": "cards__card_fuzzy",
+          "args": {
+            "name": "Zzyzx Qwerty Blorp"
+          },
+          "isError": true,
+          "rejected": false
+        }
+      ],
+      "rejectedCalls": 0,
+      "answer": "I couldn't find a Magic card called \"Zzyzx Qwerty Blorp.\" I checked Scryfall by exact name and by fuzzy name match, and neither returned any card, so it doesn't appear to exist under that name.\n\nIf you saw it somewhere, the name may be slightly different, or it may be a joke or fan-made card. If you can give me the card's full or partial name, a rough mana cost, or a fragment of its rules text, I can search for it.",
+      "stoppedBy": "answer",
+      "iterations": 3,
+      "promptTokens": 56563,
+      "outputTokens": 368,
+      "ms": 4003,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    },
+    {
+      "id": "control-no-tool",
+      "kind": "control",
+      "calls": [],
+      "rejectedCalls": 0,
+      "answer": "391",
+      "stoppedBy": "answer",
+      "iterations": 1,
+      "promptTokens": 18577,
+      "outputTokens": 3,
+      "ms": 1034,
+      "status": "pass",
+      "checks": {
+        "finished": true,
+        "tool": true,
+        "answer": true
+      },
+      "reasons": []
+    }
+  ]
+}

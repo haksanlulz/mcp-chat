@@ -10,6 +10,8 @@ What it found in its first week, in servers that already had passing suites and 
 
 None of those are bugs a unit test would write. Each is a correct response read wrong by the thing that reads it.
 
+Those three are now named cases in a fixed task set that several models are run against and scored on: [docs/evaluation.md](docs/evaluation.md).
+
 **Reproduce the housing correction.** The [pinned regression tests](https://github.com/haksanlulz/mcp-nychousing/blob/b4e198c4e59317f932f6e1cd93d05881b6e2beef/test/server.test.ts#L705-L752) replay the Brooklyn lookup using synthetic NYC responses. They check the zero for Brooklyn, identify the Bronx registration, and verify the Bronx summary under the same open-violations filter. The [adapter change](https://github.com/haksanlulz/mcp-nychousing/commit/d8a07a20bc166fd1f57a51bb1070a203dce21a48) shows the implementation. The original model exchange is a historical observation; the screenshot below is a separate run with the borough supplied.
 
 ## What you can see
@@ -109,6 +111,8 @@ npm run test:browser   # the built page in Chromium, Firefox and WebKit: axe WCA
 | `test/launch.test.ts` | `npm start`: keys from the store only, secret-named shell variables stripped, refuses without a getter | pure, and the launcher as a process |
 | `test/web.test.tsx` | error card, cap note, no result-as-text, SSE reassembly, bold; debug view: thinking block, turn strips, prompt disclosure | `react-dom/server`, no browser |
 | `test/markdown.test.tsx` | the markdown subset: headings, nested lists, bold/italic nesting, code, links + bare-URL autolink, no HTML path, `javascript:` refused | `react-dom/server`, no browser |
+| `test/eval-score.test.ts` | the evaluation scorer's rules: required tool and arguments, the answer stating a value from the run's own tool result, void and incomplete traces | pure |
+| `test/eval-run.test.ts` | `eval/run.ts` then `eval/score.ts`: one trace per task, exit 0 on a right answer, 1 on a wrong or void one, 2 on a missing trace | both scripts as processes, the **real runtime**, the fixture MCP server, a loopback stand-in model |
 
 Every RED LEG test was shown to fail when its rule was removed before it was trusted (mutation-probed 2026-09-15, 09-18, 09-19, 09-20 ×2). CI targets Node 22.13 and 24.
 
