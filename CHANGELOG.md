@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- A model evaluation over the runtime (`docs/evaluation.md`): a fixed task set as data (`eval/tasks.json`, 24 tasks over five MCP servers, the three recorded interpretation defects among them), a runner that plays it through the real runtime and leaves one trace per task (`npm run eval:run`), and a deterministic scorer that reads the traces (`npm run eval:score`; no model grades a model). Each run's scored results are in `eval/results/`. `test/eval-score.test.ts` pins the scoring rules; `test/eval-run.test.ts` drives the runner and the scorer as processes against the fixture server and shows the scorer's exit code go red on a wrong answer.
+
 ## [0.1.0] - 2026-12-06
 
 First release. Changes before 2026-11-27 are in the git history.

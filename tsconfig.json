@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["server", "web/src", "test", "vite.config.ts"]
+  "include": ["server", "web/src", "test", "eval", "vite.config.ts"]
 }

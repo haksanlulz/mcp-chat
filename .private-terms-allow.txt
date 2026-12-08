@@ -2,3 +2,22 @@
 # reason after `#`. Word-bounded, case-insensitive. Add a line only for a real false positive.
 abishai james   # package.json "author", public in this repo since 7dce5f5 (2026-09-15); operator permission 2026-11-28
 abishai         # the same author name, first-name match
+# Money-figure spans below are HUD's published Bronx County fair market rents and income limits, quoted in model
+# answers in eval/results/*.json and docs/evaluation.md (the public data the evaluation queried). Operator permission 2026-12-08.
+$2,752 instead of the current   # HUD published figure
+$77,650 instead of $84,800 for the income   # HUD published figure
+Rent for a two-bedroom unit in Bronx County, NY is **$2,971   # HUD published figure
+income limits for Bronx County list $84,800   # HUD published figure
+income is $104,300   # HUD published figure
+income limits, and the Bronx County area median is $104,300   # HUD published figure
+rent for a two-bedroom in Bronx County, NY is **$2,971   # HUD published figure
+income of $104,300   # HUD published figure
+Rent for a two-bedroom unit in Bronx County, New York is **$2,752   # HUD published figure
+$84,800** (based on the 2026 HUD income   # HUD published figure
+Rent for a two-bedroom unit in Bronx County, New York is **$2,971   # HUD published figure
+$77,650** (based on 2024 HUD income   # HUD published figure
+income line (50% of area median income of $104,300   # HUD published figure
+income, the Section 8 voucher line) is **$84,800   # HUD published figure
+income there is $104,300, with the extremely-low (30%) line at $50,900   # HUD published figure
+income at $104,300, with the extremely-low (30%) limit at $50,900   # HUD published figure
+income (80%) limit at $135,700   # HUD published figure

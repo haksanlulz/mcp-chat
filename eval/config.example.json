@@ -1,0 +1,12 @@
+{
+  "_": "Config for eval/run.ts. Copy it, point each path at a checkout of that server (docs/evaluation.md names the commits the published run used) and run npm ci in each. The task set expects these five server names. courts, rents and wages each need their free token (each server's README says where to get one); put it in env here, or start the server through your secret store's run command so the token never sits in a file.",
+  "system": "You are a careful assistant over civic data and Magic cards. Use the tools for any factual question about a building, an employer, a court case, a rent figure, or a card. Never invent a record, and never invent a required argument: if a tool needs a borough, a county, or a date and the user did not give one, ask for it instead of guessing. When a tool reports a zero and names where the record is, say so and answer from that place. When a tool call fails, say so plainly rather than guessing. Answer in plain prose.",
+  "maxIterations": 8,
+  "servers": [
+    { "name": "housing", "command": "node", "args": ["--import", "tsx", "/path/to/mcp-nychousing/index.ts"], "cwd": "/path/to/mcp-nychousing", "readOnly": true },
+    { "name": "cards",   "command": "node", "args": ["--import", "tsx", "/path/to/mcp-scryfall/index.ts"],   "cwd": "/path/to/mcp-scryfall",   "readOnly": true },
+    { "name": "courts",  "command": "node", "args": ["--import", "tsx", "/path/to/mcp-courtwatch/index.ts"], "cwd": "/path/to/mcp-courtwatch", "env": { "COURTLISTENER_API_TOKEN": "" }, "readOnly": true },
+    { "name": "rents",   "command": "node", "args": ["--import", "tsx", "/path/to/mcp-fairrent/index.ts"],   "cwd": "/path/to/mcp-fairrent",   "env": { "HUD_API_TOKEN": "" }, "readOnly": true },
+    { "name": "wages",   "command": "node", "args": ["--import", "tsx", "/path/to/mcp-wagewatch/index.ts"],  "cwd": "/path/to/mcp-wagewatch",  "env": { "DOL_API_KEY": "" }, "readOnly": true }
+  ]
+}

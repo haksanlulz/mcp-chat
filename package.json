@@ -18,6 +18,8 @@
     "build:web": "vite build",
     "test": "vitest run",
     "smoke": "node --import tsx smoke.ts",
+    "eval:run": "node --import tsx eval/run.ts",
+    "eval:score": "node --import tsx eval/score.ts",
     "test:browser": "playwright test",
     "screenshot": "node tools/screenshot.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",

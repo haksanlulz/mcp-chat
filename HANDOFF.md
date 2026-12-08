@@ -2,6 +2,12 @@
 
 ## Last Updated
 
+### 2026-12-07 — Model evaluation: task set, runner, scorer, report (Fable 5.2 then Opus 5.5)
+
+Branch `eval-report`, pull request for the maintainer to merge. `eval/tasks.json` (24 tasks over the five public servers, the three README defects as `case-*`), `eval/run.ts` (plays the set through the real runtime, one trace per task), `eval/score.ts` (deterministic; exit 0/1/2), `eval/results/*.json`, `docs/evaluation.md`. Every scoring rule has a test that was red first; two rules were added after hand-reading answers the scorer had passed (`near`, `year` absent), one widened after it failed a right answer. Local runs used a llama-server on its own port; a memory guard stopped the 27B twice when other sessions held most of the commit limit, so its passes ran with a q4_0 KV cache (stated in the report). Hosted passes used the stored Anthropic key only; no OpenAI key used.
+
+verify: `npx vitest run test/eval-score.test.ts test/eval-run.test.ts && npm run typecheck`
+
 ### 2026-11-30 — App standard ALL-4: failed requests say what failed and what to do next (Opus 5.5 review over Codex `gpt-6.1-sol`, root cwd)
 
 `d79ba52` on main, **not pushed**. Codex card and report: the workspace's `.coord/jobs/all4-mcp-chat.md` and `all4-mcp-chat.report.md`. `test/e2e/errors.spec.ts`: a 4xx, a 5xx, a dropped connection and a stream error with no callId each give the question back to the composer and resend it in one click. That already worked; the wording did not: raw HTTP bodies and stream text reached the page, planted key and stack frame included. `web/src/errorText.ts` keeps the runtime's own reason, strips keys, paths and stack frames, and gives the iteration cap and a model failure their own remedy; `shownError` (`server/api.ts`, `BadRequest` moved there) replies to an unexpected error with a fixed line. `test/error-strings.test.ts` lints stock phrases (one hit, "unknown error"). Codex's version hid the validator's reason; reworked in review, four mutants red. Gates in the base: vitest 188/188, typecheck, eslint, Playwright 65 passed (`verify: npx vitest run test/error-text.test.ts`).
