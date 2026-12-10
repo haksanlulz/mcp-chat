@@ -2,6 +2,10 @@
 
 ## Last Updated
 
+### 2026-12-10 — job day-mcp-chat-eval-test-cases: synthetic boundary coverage for the eval scorer (pi)
+
+Worktree `F:/claude/tools/mcp-chat/.claude/worktrees/local-day-mcp-chat-eval-test-cases`, branch `local/day-mcp-chat-eval-test-cases`. Added one describe block to `test/eval-score.test.ts` (five deterministic synthetic cases over documented behavior only, no scoring or fixture changes): a `done` frame without `stoppedBy` is a fail (`stoppedBy: "unknown"`), not incomplete; `stoppedBy: "error"` fails with `finished: false`; a meta-only trace is incomplete and incompleteness outranks void; a `tool_call` with no `tool_result` fails (neither void nor pass; `answer` also false since `fromResult` needs a successful call); void is withheld when another required call never happened. No discrepancies found in production; one expectation corrected during authoring (the dangling-call `answer` check). Mutation-proofed: removing the `isError !== null` match filter turns the dangling-call case red. Gate `npm run test -- test/eval-score.test.ts`: `Tests 29 passed (29)`. Not committed per card.
+
 ### 2026-12-08 — Blind review of the evaluation code: scorer, task set, runner (Opus 5.5 over a blind Codex `gpt-6.1-sol` read)
 
 Branch `eval-blind-audit`, pull request for the maintainer to merge. 40 findings, 39 reproduced: 38 fixed, 1 not reproduced (MCP servers outliving the runtime: none left after four runner runs, probe shown able to see one), 1 kept by decision (`near` counts characters, so an address number can cause a false fail, never a false pass). Scorer: void only for HTTP 5xx/429 or a timeout, malformed traces are incomplete, the task file is checked before scoring, numbers compared by value. Task set: each value bound to the call the question asks for, patterns refuse denials and longer numbers. Runner: argument and task-file errors exit 2, manifest written per task, bounded health check. Re-scoring the ten runs gives the same 240 verdicts. 277 tests.
