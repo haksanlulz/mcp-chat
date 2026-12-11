@@ -2,6 +2,48 @@
 
 ## Last Updated
 
+### 2026-12-10 - local reconciliation on published main (Codex)
+
+Goal was to reconcile the six local follow-up commits with published main, without changing the original eval-report branch or pushing. Candidate branch: reconcile/eval-dec10, based on main 3f9fff6. Preserved the published PR #4 runtime, task validation, blind-audit suite and six runner tests. Adapted one boundary assertion to the published upstream-failure wording; kept the published outage-only void/malformed-trace contract and added the missing-required-call clarification. Both HANDOFF histories and their annotations are retained.
+
+Focused gate on reconciled code: npm run test -- test/eval-score.test.ts test/error-strings.test.ts test/eval-blind-audit.test.ts test/eval-run.test.ts: **64 passed, 0 skipped, exit 0**. npm offline; temporary inherited Node restriction rejected non-loopback TCP/DNS, with the rejection probe passing. Restriction removed after testing. Normal Git hook configuration retained, with no bypass flags; no active hook scripts were installed. This final record changes HANDOFF only.
+
+Remaining: review the local candidates and authorize publication. Original branches unchanged; nothing pushed. Codex's exact model id was not exposed in the run header.
+
+### 2026-12-10 - loopback runner follow-up (Codex)
+
+Goal was to run the 3 outstanding runner tests with localhost allowed and external network access off. `test/eval-run.test.ts` at `fe607226ed4e`: **3 passed, 0 skipped, exit 0** (3.20 s). Invoked the installed npm CLI through Node with `run test -- test/eval-run.test.ts`, npm offline and an inherited temporary Node restriction rejecting non-loopback TCP/external DNS. A non-loopback TCP attempt was rejected before connecting; the test fixtures used loopback HTTP and stdio only. Temporary restriction removed; implementation/tests unchanged. This supersedes the prior unrun-runner limitation; all 41 selected MCP Chat tests have passed across the focused runs.
+
+Nothing pushed. Remaining: a later push decision; no outstanding runner test from this review. Codex's exact model id was not exposed in the run header.
+
+### 2026-12-10 - local integration of December 10 maintenance jobs (Codex)
+
+Goal was local integration of the 3 prepared MCP Chat jobs. Accomplished: replayed all 4 original/correction commits in checklist order; resolved HANDOFF-only conflicts while preserving every source entry and the older generic-lint annotation. All other changed files match prepared tips. Combined offline gate at `da5797ea40e7`: `npm run test -- test/eval-score.test.ts test/error-strings.test.ts`, **38 passed, 0 skipped, exit 0**. The 3 eval-run loopback-HTTP tests remain unrun under the no-network restriction.
+
+Local destination: `eval-report`, advanced only after validation. All source branches retained; nothing pushed. Remaining: optional omitted gates and a later push decision. Codex's exact model id was not exposed in the run header.
+
+### 2026-12-10 - review corrections for day-mcp-chat-eval-doc-audit (Codex)
+
+Goal was to prepare the reviewed branch for integration. Corrected docs/evaluation.md's void rule: unexpected error or unexpected success for an expected-error call; missing required calls still fail; mayFail accepts either result. The original audit's no-stale-description conclusion is superseded in this respect.
+
+Fresh offline check: `npm run test -- test/eval-score.test.ts`: **24 passed, 0 skipped, exit 0**. The 3 eval-run tests were not run because their fixtures open loopback HTTP; the no-network restriction remains in effect.
+
+Remaining: integrate the complete original-plus-correction series and preserve all HANDOFF entries when resolving sibling insertion conflicts. No merge or push performed; implementation and tests unchanged. Codex's exact model id was not exposed in this run header.
+
+### 2026-12-10 — job day-mcp-chat-eval-doc-audit: offline docs-consistency pass on docs/evaluation.md (pi)
+
+Goal was to check docs/evaluation.md's Task set and scoring-method sections against `eval/tasks.json`, `eval/score.ts` and the synthetic eval tests, and fix only demonstrably stale facts. Outcome: **no stale descriptions; docs/evaluation.md untouched.** Evidence checked: 24 tasks and per-server counts 8/8/3/2/2/1; kinds 18 lookup / 4 interpretation / 1 failure / 1 control; three `case-*` ids; `match`/`notMatch`/`fromResult`/`near`/`noCalls` semantics incl. thousands separators and sentence-scoped nearest-number rule (score.ts `states`/`answerHolds`); void/incomplete rules; exit 0/1/2; `npm run eval:run|eval:score` flags `--config/--out/--label/--stored-keys/--json` (run.ts/score.ts arg parsing); runner refuses a used directory, exits 2 on a down server, writes `run.json`; system-prompt wording matches `eval/config.example.json`; the "near ties the number to its noun" test exists. Two edge readings noted, not changed (omissions, not stale statements): the doc's void parenthetical ("HTTP 5xx or 429") describes the upstream failures the published runs saw, while score.ts voids any errored matching call; the doc does not spell out the `expectError` success-makes-void case. Gate: `npm run test -- test/eval-score.test.ts test/eval-run.test.ts` → **Test Files 2 passed (2), Tests 27 passed (27)**. Paths changed: HANDOFF.md only. No commit (dispatcher owns it); worktree branch `local/day-mcp-chat-eval-doc-audit`.
+
+*[Review correction, 2026-12-10: The no-stale-description conclusion is superseded in part by the review entry above; docs/evaluation.md now documents the full void rule. The original 27-test result remains historical; this review reran 24 scorer tests only.]*
+
+### 2026-12-10 — job day-mcp-chat-generic-lint: generic-string lint, JSX wrapping and template fragments (pi, local stack; model id not in run header)
+
+Two of the 2026-11-30 review's low findings, fixed in `test/error-strings.test.ts` only — no production change. The scanner (extracted as `lintSource`) now normalizes JSX text with JSX whitespace rules before splitting sentences, so a generic phrase wrapped across source lines is caught, and scans each template expression once with every `${...}` as a non-empty placeholder instead of reading head/middle/tail as independent sentences — fixing false positives on `` `${tool} failed. Check the connection.` `` (flagged "failed") and `` `Invalid ${field} input` `` (flagged "Invalid"). Protocol-state exemptions and all existing cases preserved. Seven synthetic cases added; three proved red before the fix (the JSX miss, the two fragment false positives), green after. Gate `npm run test -- test/error-strings.test.ts` → `Tests  9 passed (9)`, run offline on the ancestor checkout's node_modules (worktree has none); no installs, no network. Paths changed: `test/error-strings.test.ts`, `HANDOFF.md`. Still open from that review: quoted protocol keys (`{"type": "error"}`) lose the exemption; the raw-message log line (ALL-5 scope).
+
+### 2026-12-10 — job day-mcp-chat-eval-test-cases: synthetic boundary coverage for the eval scorer (pi)
+
+Worktree `F:/claude/tools/mcp-chat/.claude/worktrees/local-day-mcp-chat-eval-test-cases`, branch `local/day-mcp-chat-eval-test-cases`. Added one describe block to `test/eval-score.test.ts` (five deterministic synthetic cases over documented behavior only, no scoring or fixture changes): a `done` frame without `stoppedBy` is a fail (`stoppedBy: "unknown"`), not incomplete; `stoppedBy: "error"` fails with `finished: false`; a meta-only trace is incomplete and incompleteness outranks void; a `tool_call` with no `tool_result` fails (neither void nor pass; `answer` also false since `fromResult` needs a successful call); void is withheld when another required call never happened. No discrepancies found in production; one expectation corrected during authoring (the dangling-call `answer` check). Mutation-proofed: removing the `isError !== null` match filter turns the dangling-call case red. Gate `npm run test -- test/eval-score.test.ts`: `Tests 29 passed (29)`. Not committed per card.
+
 ### 2026-12-08 — Blind review of the evaluation code: scorer, task set, runner (Opus 5.5 over a blind Codex `gpt-6.1-sol` read)
 
 Branch `eval-blind-audit`, pull request for the maintainer to merge. 40 findings, 39 reproduced: 38 fixed, 1 not reproduced (MCP servers outliving the runtime: none left after four runner runs, probe shown able to see one), 1 kept by decision (`near` counts characters, so an address number can cause a false fail, never a false pass). Scorer: void only for HTTP 5xx/429 or a timeout, malformed traces are incomplete, the task file is checked before scoring, numbers compared by value. Task set: each value bound to the call the question asks for, patterns refuse denials and longer numbers. Runner: argument and task-file errors exit 2, manifest written per task, bounded health check. Re-scoring the ten runs gives the same 240 verdicts. 277 tests.
@@ -18,7 +60,7 @@ verify: `npx vitest run test/eval-score.test.ts test/eval-run.test.ts && npm run
 
 `d79ba52` on main, **not pushed**. Codex card and report: the workspace's `.coord/jobs/all4-mcp-chat.md` and `all4-mcp-chat.report.md`. `test/e2e/errors.spec.ts`: a 4xx, a 5xx, a dropped connection and a stream error with no callId each give the question back to the composer and resend it in one click. That already worked; the wording did not: raw HTTP bodies and stream text reached the page, planted key and stack frame included. `web/src/errorText.ts` keeps the runtime's own reason, strips keys, paths and stack frames, and gives the iteration cap and a model failure their own remedy; `shownError` (`server/api.ts`, `BadRequest` moved there) replies to an unexpected error with a fixed line. `test/error-strings.test.ts` lints stock phrases (one hit, "unknown error"). Codex's version hid the validator's reason; reworked in review, four mutants red. Gates in the base: vitest 188/188, typecheck, eslint, Playwright 65 passed (`verify: npx vitest run test/error-text.test.ts`).
 
-Open, low (Codex reviewer, the workspace's `.coord/reviews/job-all4-mcp-chat.findings.json`): the string lint misses a phrase split across JSX lines and reads template fragments as sentences. The unexpected-error log line still carries the raw message (operator-local stderr; ALL-5 scope).
+Open, low (Codex reviewer, the workspace's `.coord/reviews/job-all4-mcp-chat.findings.json`): the string lint misses a phrase split across JSX lines and reads template fragments as sentences. The unexpected-error log line still carries the raw message (operator-local stderr; ALL-5 scope). *[2026-12-10: the string-lint half resolved by job day-mcp-chat-generic-lint, entry above; the raw-message log line and the review's quoted-protocol-key finding remain open.]*
 
 ### 2026-11-28 — WEB-5/6/7/8 browser gates, Undo, drafts; WEB-1 review cells to gates (Opus 5.5) — branch `web-5-6-7-8`, merged to main as `cafeaa8` 2026-11-28, pushed
 

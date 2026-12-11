@@ -188,6 +188,55 @@ describe("scoreTask: what is not a verdict on the model", () => {
   });
 });
 
+describe("scoreTask: boundaries between incomplete, void and fail", () => {
+  it("a done frame without stoppedBy is a fail, not an incomplete: only a missing done frame is incomplete", () => {
+    const frames = trace([goodCall], "1,122");
+    frames[frames.length - 1] = { t: 900, type: "done", iterations: 2 }; // no stoppedBy
+    const s = scoreTask(violations, frames);
+    expect(s.status).toBe("fail");
+    expect(s.stoppedBy).toBe("unknown");
+    expect(s.checks.finished).toBe(false);
+  });
+
+  it("a run stopped by an error did not finish and fails", () => {
+    const s = scoreTask(violations, trace([goodCall], "1,122", { stoppedBy: "error" }));
+    expect(s.status).toBe("fail");
+    expect(s.checks.finished).toBe(false);
+  });
+
+  it("a meta-only trace is incomplete, and incompleteness outranks void: no done frame, no verdict", () => {
+    const metaOnly: Frame[] = [{ type: "meta", id: "t", startedAt: "2026-01-01T00:00:00.000Z", model: "test", messages: 1, question: "q" }];
+    expect(scoreTask(violations, metaOnly).status).toBe("incomplete");
+    // the required call reached an upstream error, but the trace never says how the run ended
+    const frames = trace([{ ...goodCall, result: "Error: timeout", isError: true }], "x", { done: false });
+    const s = scoreTask(violations, frames);
+    expect(s.status).toBe("incomplete");
+    expect(s.reasons.join(" ")).toContain("no done frame");
+  });
+
+  it("a tool_call with no tool_result never matches a requirement: it fails, it is not void and not a pass", () => {
+    const dangling: Frame[] = [
+      { type: "meta", id: "t", startedAt: "2026-01-01T00:00:00.000Z", model: "test", messages: 1, question: "q" },
+      { type: "tool_call", call: { id: "c0", name: goodCall.name, args: goodCall.args } },
+      { type: "token", text: "1,122" },
+      { type: "turn", iteration: 1, endedWith: "text", usage: { promptTokens: 100, outputTokens: 10 }, ms: 50 },
+      { t: 900, type: "done", iterations: 2, stoppedBy: "answer" },
+    ];
+    const s = scoreTask(violations, dangling);
+    expect(s.status).toBe("fail");
+    // answer is false too: fromResult needs a successful matching call, which a dangling one is not
+    expect(s.checks).toEqual({ finished: true, tool: false, answer: false });
+  });
+
+  it("void is withheld when another required call never happened: the task fails rather than goes void", () => {
+    const task: Task = { ...violations, calls: [...violations.calls!, { anyOf: [{ tool: "housing__dob_building" }] }] };
+    const s = scoreTask(task, trace([{ ...goodCall, result: "Error: timeout", isError: true }], "x"));
+    expect(s.status).toBe("fail");
+    expect(s.reasons.some((r) => r.includes("upstream failure"))).toBe(true);
+    expect(s.reasons.some((r) => r.includes("no call matched"))).toBe(true);
+  });
+});
+
 describe("summarize and the task file", () => {
   it("counts by status and never counts a void or incomplete task as passed", () => {
     const pass = scoreTask(violations, trace([goodCall], "1,122"));
