@@ -2,9 +2,19 @@
 
 ## Last Updated
 
+### 2026-12-10 - review corrections for day-mcp-chat-eval-doc-audit (Codex)
+
+Goal was to prepare the reviewed branch for integration. Corrected docs/evaluation.md's void rule: unexpected error or unexpected success for an expected-error call; missing required calls still fail; mayFail accepts either result. The original audit's no-stale-description conclusion is superseded in this respect.
+
+Fresh offline check: `npm run test -- test/eval-score.test.ts`: **24 passed, 0 skipped, exit 0**. The 3 eval-run tests were not run because their fixtures open loopback HTTP; the no-network restriction remains in effect.
+
+Remaining: integrate the complete original-plus-correction series and preserve all HANDOFF entries when resolving sibling insertion conflicts. No merge or push performed; implementation and tests unchanged. Codex's exact model id was not exposed in this run header.
+
 ### 2026-12-10 — job day-mcp-chat-eval-doc-audit: offline docs-consistency pass on docs/evaluation.md (pi)
 
 Goal was to check docs/evaluation.md's Task set and scoring-method sections against `eval/tasks.json`, `eval/score.ts` and the synthetic eval tests, and fix only demonstrably stale facts. Outcome: **no stale descriptions; docs/evaluation.md untouched.** Evidence checked: 24 tasks and per-server counts 8/8/3/2/2/1; kinds 18 lookup / 4 interpretation / 1 failure / 1 control; three `case-*` ids; `match`/`notMatch`/`fromResult`/`near`/`noCalls` semantics incl. thousands separators and sentence-scoped nearest-number rule (score.ts `states`/`answerHolds`); void/incomplete rules; exit 0/1/2; `npm run eval:run|eval:score` flags `--config/--out/--label/--stored-keys/--json` (run.ts/score.ts arg parsing); runner refuses a used directory, exits 2 on a down server, writes `run.json`; system-prompt wording matches `eval/config.example.json`; the "near ties the number to its noun" test exists. Two edge readings noted, not changed (omissions, not stale statements): the doc's void parenthetical ("HTTP 5xx or 429") describes the upstream failures the published runs saw, while score.ts voids any errored matching call; the doc does not spell out the `expectError` success-makes-void case. Gate: `npm run test -- test/eval-score.test.ts test/eval-run.test.ts` → **Test Files 2 passed (2), Tests 27 passed (27)**. Paths changed: HANDOFF.md only. No commit (dispatcher owns it); worktree branch `local/day-mcp-chat-eval-doc-audit`.
+
+*[Review correction, 2026-12-10: The no-stale-description conclusion is superseded in part by the review entry above; docs/evaluation.md now documents the full void rule. The original 27-test result remains historical; this review reran 24 scorer tests only.]*
 
 ### 2026-12-10 — job day-mcp-chat-generic-lint: generic-string lint, JSX wrapping and template fragments (pi, local stack; model id not in run header)
 
