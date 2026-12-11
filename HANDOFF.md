@@ -2,6 +2,12 @@
 
 ## Last Updated
 
+### 2026-12-10 - local integration of December 10 maintenance jobs (Codex)
+
+Goal was local integration of the 3 prepared MCP Chat jobs. Accomplished: replayed all 4 original/correction commits in checklist order; resolved HANDOFF-only conflicts while preserving every source entry and the older generic-lint annotation. All other changed files match prepared tips. Combined offline gate at `da5797ea40e7`: `npm run test -- test/eval-score.test.ts test/error-strings.test.ts`, **38 passed, 0 skipped, exit 0**. The 3 eval-run loopback-HTTP tests remain unrun under the no-network restriction.
+
+Local destination: `eval-report`, advanced only after validation. All source branches retained; nothing pushed. Remaining: optional omitted gates and a later push decision. Codex's exact model id was not exposed in the run header.
+
 ### 2026-12-10 - review corrections for day-mcp-chat-eval-doc-audit (Codex)
 
 Goal was to prepare the reviewed branch for integration. Corrected docs/evaluation.md's void rule: unexpected error or unexpected success for an expected-error call; missing required calls still fail; mayFail accepts either result. The original audit's no-stale-description conclusion is superseded in this respect.
