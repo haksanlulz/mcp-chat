@@ -2,6 +2,14 @@
 
 ## Last Updated
 
+### 2026-12-10 - local reconciliation on published main (Codex)
+
+Goal was to reconcile the six local follow-up commits with published main, without changing the original eval-report branch or pushing. Candidate branch: reconcile/eval-dec10, based on main 3f9fff6. Preserved the published PR #4 runtime, task validation, blind-audit suite and six runner tests. Adapted one boundary assertion to the published upstream-failure wording; kept the published outage-only void/malformed-trace contract and added the missing-required-call clarification. Both HANDOFF histories and their annotations are retained.
+
+Focused gate on reconciled code: npm run test -- test/eval-score.test.ts test/error-strings.test.ts test/eval-blind-audit.test.ts test/eval-run.test.ts: **64 passed, 0 skipped, exit 0**. npm offline; temporary inherited Node restriction rejected non-loopback TCP/DNS, with the rejection probe passing. Restriction removed after testing. Normal Git hook configuration retained, with no bypass flags; no active hook scripts were installed. This final record changes HANDOFF only.
+
+Remaining: review the local candidates and authorize publication. Original branches unchanged; nothing pushed. Codex's exact model id was not exposed in the run header.
+
 ### 2026-12-10 - loopback runner follow-up (Codex)
 
 Goal was to run the 3 outstanding runner tests with localhost allowed and external network access off. `test/eval-run.test.ts` at `fe607226ed4e`: **3 passed, 0 skipped, exit 0** (3.20 s). Invoked the installed npm CLI through Node with `run test -- test/eval-run.test.ts`, npm offline and an inherited temporary Node restriction rejecting non-loopback TCP/external DNS. A non-loopback TCP attempt was rejected before connecting; the test fixtures used loopback HTTP and stdio only. Temporary restriction removed; implementation/tests unchanged. This supersedes the prior unrun-runner limitation; all 41 selected MCP Chat tests have passed across the focused runs.
