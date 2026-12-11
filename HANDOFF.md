@@ -2,6 +2,12 @@
 
 ## Last Updated
 
+### 2026-12-10 - loopback runner follow-up (Codex)
+
+Goal was to run the 3 outstanding runner tests with localhost allowed and external network access off. `test/eval-run.test.ts` at `fe607226ed4e`: **3 passed, 0 skipped, exit 0** (3.20 s). Invoked the installed npm CLI through Node with `run test -- test/eval-run.test.ts`, npm offline and an inherited temporary Node restriction rejecting non-loopback TCP/external DNS. A non-loopback TCP attempt was rejected before connecting; the test fixtures used loopback HTTP and stdio only. Temporary restriction removed; implementation/tests unchanged. This supersedes the prior unrun-runner limitation; all 41 selected MCP Chat tests have passed across the focused runs.
+
+Nothing pushed. Remaining: a later push decision; no outstanding runner test from this review. Codex's exact model id was not exposed in the run header.
+
 ### 2026-12-10 - local integration of December 10 maintenance jobs (Codex)
 
 Goal was local integration of the 3 prepared MCP Chat jobs. Accomplished: replayed all 4 original/correction commits in checklist order; resolved HANDOFF-only conflicts while preserving every source entry and the older generic-lint annotation. All other changed files match prepared tips. Combined offline gate at `da5797ea40e7`: `npm run test -- test/eval-score.test.ts test/error-strings.test.ts`, **38 passed, 0 skipped, exit 0**. The 3 eval-run loopback-HTTP tests remain unrun under the no-network restriction.
